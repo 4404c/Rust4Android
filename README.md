@@ -73,6 +73,18 @@ cd android
 
 The Rust toolchain itself is built separately by GitHub Actions (`.github/workflows/main.yml`, a few hours). See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
+## Support R4A
+
+R4A is free and open source, and it will stay that way. If it's useful to you and you want to help, donations go to development time, maintenance and new features:
+
+<a href="https://cafecito.app/4404c"><img src="docs/badges/cafecito.svg" width="248" alt="Support R4A on Cafecito"></a>
+
+- [Cafecito](https://cafecito.app/4404c) — for Argentina / Latin America, in pesos
+- [itch.io](https://4404c.itch.io/rust-for-android) — pay what you want when you download
+- GitHub Sponsors — *coming soon*
+
+Bug reports, stars and sharing R4A help just as much.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. For security issues, see [SECURITY.md](SECURITY.md).
