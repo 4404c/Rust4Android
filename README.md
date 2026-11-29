@@ -77,11 +77,12 @@ The Rust toolchain itself is built separately by GitHub Actions (`.github/workfl
 
 R4A is free and open source, and it will stay that way. If it's useful to you and you want to help, donations go to development time, maintenance and new features:
 
+<a href="https://github.com/sponsors/4404c"><img src="https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white" height="28" alt="Sponsor R4A on GitHub"></a>
 <a href="https://cafecito.app/4404c"><img src="docs/badges/cafecito.svg" width="248" alt="Support R4A on Cafecito"></a>
 
+- [GitHub Sponsors](https://github.com/sponsors/4404c) — monthly or one-time, from anywhere (no fees for personal sponsors)
 - [Cafecito](https://cafecito.app/4404c) — for Argentina / Latin America, in pesos
 - [itch.io](https://4404c.itch.io/rust-for-android) — pay what you want when you download
-- GitHub Sponsors — *coming soon*
 
 Bug reports, stars and sharing R4A help just as much.
 

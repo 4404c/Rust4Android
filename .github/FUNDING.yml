@@ -1,4 +1,3 @@
 # Shows the "Sponsor" button on the repository page.
-# Uncomment the next line once the GitHub Sponsors profile is approved:
-# github: [4404c]
+github: [4404c]
 custom: ["https://cafecito.app/4404c", "https://4404c.itch.io/rust-for-android"]
