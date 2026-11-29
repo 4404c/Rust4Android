@@ -34,6 +34,18 @@ android {
                     "-std=c11", "-Wall", "-Wextra", "-Werror", "-Os",
                     "-fno-stack-protector", "-Wl,--gc-sections"
                 )
+                // R4A divergence: keep the builder's folder (e.g. C:/Users/<name>/...)
+                // out of the published .so — __FILE__ and debug info get "." instead
+                // (and the NDK sysroot paths under the user's home get "~")
+                val repo = rootProject.projectDir.parentFile.absolutePath
+                val home = System.getProperty("user.home")
+                // (the more specific repo map goes last: clang lets the last match win)
+                cFlags += listOf(
+                    "-ffile-prefix-map=$home=~",
+                    "-ffile-prefix-map=${home.replace('\\', '/')}=~",
+                    "-ffile-prefix-map=$repo=.",
+                    "-ffile-prefix-map=${repo.replace('\\', '/')}=.",
+                )
             }
         }
 
