@@ -110,27 +110,8 @@ fun SettingsScreen(
                     when (page) {
                         0 -> {
                             LanguageCard()
-                        }
-                        1 -> {
-                            AppearanceCard()
-                            SettingsHeader(stringResource(R.string.settings_group_editor))
-                            EditorCard(onOpenCodeThemes)
-                        }
-                        2 -> {
-                            AiSwitchCard()
-                            val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
-                            if (aiOn) AiSettingsCard(container)
-                        }
-                        else -> {
-                            SettingsHeader(stringResource(R.string.settings_group_security))
-                            PhoneAccessCard(container)
-
-                            SettingsHeader(stringResource(R.string.settings_group_export))
-                            SigningKeyCard()
-
-                            SettingsHeader(stringResource(R.string.settings_group_system))
                             // ---- toolchain ----
-                            ExpandableCard(stringResource(R.string.settings_toolchain)) {
+                            SettingsCard(stringResource(R.string.settings_toolchain)) {
                                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     when (state) {
                                         is ToolchainState.Ready -> {
@@ -186,7 +167,7 @@ fun SettingsScreen(
                             }
 
                             // ---- storage ----
-                            ExpandableCard(stringResource(R.string.settings_storage)) {
+                            SettingsCard(stringResource(R.string.settings_storage)) {
                                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Spacer(Modifier.height(4.dp))
                                     storage.forEach { (label, bytes) -> StorageRow(label, bytes) }
@@ -213,11 +194,24 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                        }
+                        1 -> {
+                            AppearanceCard()
+                            EditorCard(onOpenCodeThemes)
+                        }
+                        2 -> {
+                            AiSwitchCard()
+                            val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
+                            if (aiOn) AiSettingsCard(container)
+                        }
+                        else -> {
+                            PhoneAccessCard(container)
 
-                            SettingsHeader(stringResource(R.string.settings_group_help))
+                            SigningKeyCard()
+
                             TourCard()
                             // ---- about ----
-                            ExpandableCard(stringResource(R.string.settings_about)) {
+                            SettingsCard(stringResource(R.string.settings_about)) {
                                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(stringResource(R.string.settings_about_app), style = MaterialTheme.typography.bodySmall)
                                     Text(
@@ -253,7 +247,7 @@ fun SettingsScreen(
 private fun LanguageCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val current = remember { dev.rustdroid.ide.util.AppLanguage.get(context) }
-    ExpandableCard(stringResource(R.string.settings_language)) {
+    SettingsCard(stringResource(R.string.settings_language)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(
                 dev.rustdroid.ide.util.AppLanguage.Option.ES to R.string.lang_es,
@@ -438,7 +432,7 @@ private fun SigningKeyCard() {
         )
     }
 
-    ExpandableCard(stringResource(R.string.signing_title)) {
+    SettingsCard(stringResource(R.string.signing_title)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 fingerprint?.let { stringResource(R.string.signing_current, it) }
@@ -488,7 +482,7 @@ private fun ErrorLine(text: String) =
 private fun AppearanceCard() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val ferrdroidVisible by dev.rustdroid.ide.util.AppSettings.ferrdroidVisible.collectAsStateWithLifecycle()
-    ExpandableCard(stringResource(R.string.settings_appearance)) {
+    SettingsCard(stringResource(R.string.settings_appearance)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ThemeModeRow()
             SwitchRow(
@@ -593,7 +587,7 @@ private fun PhoneAccessCard(container: AppContainer) {
         }
     }
 
-    ExpandableCard(stringResource(R.string.phone_access_title)) {
+    SettingsCard(stringResource(R.string.phone_access_title)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stringResource(R.string.phone_access_intro),
@@ -714,7 +708,7 @@ private fun EditorCard(onOpenCodeThemes: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val fileIcons by dev.rustdroid.ide.util.AppSettings.fileIcons.collectAsStateWithLifecycle()
     val liveCheck by dev.rustdroid.ide.util.AppSettings.liveCheck.collectAsStateWithLifecycle()
-    ExpandableCard(stringResource(R.string.settings_editor_card)) {
+    SettingsCard(stringResource(R.string.settings_editor_card)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             CodeThemeRow(onOpenCodeThemes)
             SwitchRow(
@@ -741,17 +735,6 @@ private fun SettingsPage(content: @Composable androidx.compose.foundation.layout
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
-    )
-}
-
-/** R4A: título de un grupo de opciones (como en los ajustes de Android). */
-@Composable
-private fun SettingsHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
     )
 }
 
