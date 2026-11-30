@@ -4,6 +4,7 @@ import dev.rustdroid.ide.model.CrateSummary
 import dev.rustdroid.ide.model.parseCratesResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
@@ -23,6 +24,8 @@ class CratesIoClient(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .callTimeout(10, TimeUnit.SECONDS)
         .build(),
+    /** R4A: identifies the app (and its version) as crates.io's policy asks. */
+    private val userAgent: String = DEFAULT_USER_AGENT,
 ) {
     suspend fun search(query: String, limit: Int = 20): List<CrateSummary> =
         withContext(Dispatchers.IO) {
@@ -33,7 +36,7 @@ class CratesIoClient(
             }&per_page=$limit"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "R4A/0.2 (https://github.com/4404c/Rust4Android)")
+                .header("User-Agent", userAgent)
                 .header("Accept", "application/json")
                 .build()
             val body = await(request).use { resp ->
@@ -57,7 +60,7 @@ class CratesIoClient(
             }
             val request = Request.Builder()
                 .url("https://crates.io/api/v1/crates?$ids&per_page=${names.size}")
-                .header("User-Agent", "R4A/0.2 (https://github.com/4404c/Rust4Android)")
+                .header("User-Agent", userAgent)
                 .header("Accept", "application/json")
                 .build()
             val body = await(request).use { resp ->
@@ -72,7 +75,7 @@ class CratesIoClient(
         withContext(Dispatchers.IO) {
             val request = Request.Builder()
                 .url("https://crates.io/api/v1/crates/${java.net.URLEncoder.encode(name, "UTF-8")}/versions")
-                .header("User-Agent", "R4A/0.2 (https://github.com/4404c/Rust4Android)")
+                .header("User-Agent", userAgent)
                 .header("Accept", "application/json")
                 .build()
             val body = await(request).use { resp ->
@@ -82,8 +85,9 @@ class CratesIoClient(
             CrateVersions.parse(body)
         }
 
-    private suspend fun await(request: Request): Response =
-        suspendCancellableCoroutine { cont ->
+    private suspend fun await(request: Request): Response {
+        throttle()
+        return suspendCancellableCoroutine { cont ->
             val call = client.newCall(request)
             cont.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
@@ -96,4 +100,20 @@ class CratesIoClient(
                 }
             })
         }
+    }
+
+    companion object {
+        const val DEFAULT_USER_AGENT = "R4A (https://github.com/4404c/Rust4Android)"
+
+        /** R4A: crates.io asks for at most one request per second, app-wide. */
+        private const val MIN_INTERVAL_MS = 1_000L
+        private val gate = kotlinx.coroutines.sync.Mutex()
+        private var lastRequestAt = 0L
+
+        private suspend fun throttle() = gate.withLock {
+            val wait = lastRequestAt + MIN_INTERVAL_MS - System.currentTimeMillis()
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            lastRequestAt = System.currentTimeMillis()
+        }
+    }
 }

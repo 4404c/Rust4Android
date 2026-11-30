@@ -806,6 +806,10 @@ class ChatSession(
         Proyecto abierto ahora: "$projectName".
 
         Herramientas para LEER: list_files, read_file, search_text, get_problems, get_editor_state.
+        Herramientas de INTERNET (solo lectura): search_crates (crates.io) y read_docs (docs.rs).
+        - Si no estás seguro de la API de un crate o de su última versión, buscala con
+          read_docs / search_crates en vez de adivinar. read_docs usa la versión del Cargo.toml
+          del proyecto: respetala (no subas versiones sin que el usuario lo pida).
         Herramientas para PROBAR: cargo_check, run_program.
         Herramientas para CAMBIAR: write_file, edit_file, create_folder, delete_file (archivos o
         carpetas; el usuario confirma antes de borrar).

@@ -36,12 +36,14 @@ class ProjectTools(
     private val history: ChatHistory? = null,
     /** R4A (auditoría 2, S1): cambios de la IA en cómo se compila, sin aprobar. */
     private val guard: BuildGuard = BuildGuard(bridge.projectDir, null),
+    /** R4A: crates.io y docs.rs (sin clave); null = no se ofrecen esas herramientas. */
+    private val docs: CrateDocs? = null,
 ) : ChatTools {
 
     /** En modo Plan: mirar, compilar para ver errores y leer charlas; nada que cambie archivos. */
     override val planTools = setOf(
         "list_files", "read_file", "search_text", "get_problems", "get_editor_state",
-        "cargo_check", "list_chats", "read_chat",
+        "cargo_check", "list_chats", "read_chat", "search_crates", "read_docs",
     )
 
     /** Lo que las herramientas necesitan del editor. */
@@ -132,6 +134,20 @@ class ProjectTools(
             "Lee el texto de otra charla de este proyecto (usá un id de list_chats).",
             "id" to "Id de la charla",
         )
+        // ---- internet, solo lectura: crates.io y docs.rs ----
+        if (docs != null) {
+            tool(
+                "search_crates",
+                "Busca crates en crates.io (necesita internet). Devuelve hasta 8: nombre, versión más nueva, descargas y descripción. Usalo para elegir un crate o ver cuál es su última versión.",
+                "query" to "Qué buscar, por ejemplo \"json\" o \"macroquad\"",
+            )
+            tool(
+                "read_docs",
+                "Lee la documentación de un crate en docs.rs (necesita internet), en la versión que usa el proyecto (Cargo.lock / Cargo.toml) o la última. Sin item: la portada del crate (módulos y explicación). Con item: la página de ese módulo, struct, función, trait o macro, con su firma. Usalo antes de adivinar una API que no conocés bien.",
+                "crate" to "Nombre del crate, por ejemplo macroquad",
+                "item" to "Opcional (\"\" = portada): ruta o nombre, por ejemplo shapes::draw_circle, Vec2 o window",
+            )
+        }
         // ---- fase 4: compilar y probar ----
         tool(
             "cargo_check",
@@ -187,6 +203,8 @@ class ProjectTools(
                 "read_chat" -> readChat(arg("id"))
                 "cargo_check" -> cargoCheck()
                 "run_program" -> runProgram()
+                "search_crates" -> searchCrates(arg("query"))
+                "read_docs" -> readDocs(arg("crate"), arg("item"))
                 else -> Outcome("Error: la herramienta '$name' no existe.", tr("Asked for an unknown tool ($name)", "Pidió una herramienta desconocida ($name)"))
             }
         } catch (e: Exception) {
@@ -195,6 +213,43 @@ class ProjectTools(
     }
 
     // ---------------- herramientas ----------------
+
+    private suspend fun searchCrates(query: String): Outcome {
+        val d = docs ?: return Outcome("Error: la herramienta 'search_crates' no existe.", tr("Asked for an unknown tool (search_crates)", "Pidió una herramienta desconocida (search_crates)"))
+        if (query.isEmpty()) return Outcome("Error: falta 'query'.", tr("Tried to search crates without saying what", "Quiso buscar crates sin decir qué"))
+        return try {
+            Outcome(d.search(query), tr("Searched crates.io: $query", "Buscó en crates.io: $query"))
+        } catch (e: java.io.IOException) {
+            Outcome(offline("crates.io", e), tr("Couldn't reach crates.io (no internet?)", "No pudo entrar a crates.io (¿sin internet?)"))
+        }
+    }
+
+    private suspend fun readDocs(crate: String, item: String): Outcome {
+        val d = docs ?: return Outcome("Error: la herramienta 'read_docs' no existe.", tr("Asked for an unknown tool (read_docs)", "Pidió una herramienta desconocida (read_docs)"))
+        val name = crate.trim().substringBefore("::")
+        if (!Regex("[A-Za-z0-9_-]{1,64}").matches(name)) {
+            return Outcome("Error: falta 'crate' (o el nombre no es válido).", tr("Tried to read docs without saying which crate", "Quiso leer docs sin decir de qué crate"))
+        }
+        val version = withContext(Dispatchers.IO) {
+            val dir = bridge.projectDir
+            val toml = bridge.bufferText("Cargo.toml") ?: runCatching { File(dir, "Cargo.toml").readText() }.getOrNull()
+            val lock = runCatching { File(dir, "Cargo.lock").takeIf { it.isFile }?.readText() }.getOrNull()
+            DocsText.projectVersion(toml, lock, name)
+        } ?: "latest"
+        val label = if (item.isEmpty()) "$name $version" else "$name $version · $item"
+        return try {
+            val (url, text) = d.read(name, version, item)
+            Outcome("Fuente: $url\n\n$text", tr("Read the docs: $label", "Leyó la documentación: $label"))
+        } catch (e: CrateDocs.NotFound) {
+            Outcome("Error: ${e.message}", tr("Docs not found: $label", "No encontró la documentación: $label"))
+        } catch (e: java.io.IOException) {
+            Outcome(offline("docs.rs", e), tr("Couldn't reach docs.rs (no internet?)", "No pudo entrar a docs.rs (¿sin internet?)"))
+        }
+    }
+
+    private fun offline(site: String, e: Exception) =
+        "Error: no se pudo conectar con $site (${e.message ?: e.javaClass.simpleName}). " +
+            "Puede que el celular no tenga internet. Seguí con lo que sabés y avisale al usuario que no pudiste verificarlo."
 
     private suspend fun listFiles(): Outcome {
         val nodes = withContext(Dispatchers.IO) { bridge.tree() }

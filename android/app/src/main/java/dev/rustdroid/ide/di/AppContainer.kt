@@ -65,7 +65,15 @@ class AppContainer(val context: Context) {
         )
     }
 
-    val cratesIoClient: CratesIoClient by lazy { CratesIoClient(http) }
+    val cratesIoClient: CratesIoClient by lazy { CratesIoClient(http, userAgent = userAgent) }
+
+    /** R4A: "R4A/<version> (repo URL)", sent to crates.io and docs.rs. */
+    val userAgent: String by lazy {
+        val version = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "dev"
+        "R4A/$version (https://github.com/4404c/Rust4Android)"
+    }
 
     /** ACTION_VIEW .rs intake: reads the source; placement is the user's call. */
     val rsImport: RsImport by lazy { RsImport(context) }

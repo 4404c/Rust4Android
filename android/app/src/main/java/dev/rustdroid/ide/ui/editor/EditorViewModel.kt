@@ -648,6 +648,7 @@ class EditorViewModel(
             aiBridge,
             history = container.chatStore.project(projectDir, projectName.substringAfterLast('/')),
             guard = buildGuard,
+            docs = dev.rustdroid.ide.ai.CrateDocs(container.cratesIoClient, container.http, container.userAgent),
         )
     }
 
