@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import dev.rustdroid.ide.projects.ProjectTemplate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,11 +75,11 @@ class HomeTools(private val repo: dev.rustdroid.ide.projects.ProjectRepository) 
                 "create_project" -> createProject(arg("name"), arg("template"))
                 else -> ProjectTools.Outcome(
                     "Error: desde Inicio no existe la herramienta '$name'. Primero creá el proyecto y pedile al usuario que lo abra.",
-                    "Pidió una herramienta que no hay en Inicio ($name)",
+                    tr("Asked for a tool Home does not have ($name)", "Pidió una herramienta que no hay en Inicio ($name)"),
                 )
             }
         } catch (e: Exception) {
-            ProjectTools.Outcome("Error: ${e.message ?: e}", "Falló $name: ${e.message ?: e}")
+            ProjectTools.Outcome("Error: ${e.message ?: e}", tr("$name failed: ${e.message ?: e}", "Falló $name: ${e.message ?: e}"))
         }
     }
 
@@ -86,13 +87,13 @@ class HomeTools(private val repo: dev.rustdroid.ide.projects.ProjectRepository) 
         val list = withContext(Dispatchers.IO) { repo.list().filterNot { it.unreachable } }
         val text = if (list.isEmpty()) "(no hay proyectos todavía)"
         else list.joinToString("\n") { "${it.name} (${it.dependencyCount} dependencias)" }
-        return ProjectTools.Outcome(text, "Miró tus proyectos (${list.size})")
+        return ProjectTools.Outcome(text, tr("Looked at your projects (${list.size})", "Miró tus proyectos (${list.size})"))
     }
 
     private suspend fun createProject(name: String, template: String): ProjectTools.Outcome {
         if (!name.matches(Regex("[a-zA-Z][a-zA-Z0-9_-]*"))) return ProjectTools.Outcome(
             "Error: nombre inválido. Tiene que empezar con letra y tener solo letras, números, - y _.",
-            "Nombre de proyecto inválido: $name",
+            tr("Invalid project name: $name", "Nombre de proyecto inválido: $name"),
         )
         val tpl = ProjectTemplate.fromId(template)
         val game = tpl == ProjectTemplate.GAME
@@ -100,7 +101,7 @@ class HomeTools(private val repo: dev.rustdroid.ide.projects.ProjectRepository) 
         return ProjectTools.Outcome(
             "Listo: proyecto '$name' creado (plantilla ${tpl.id}). " +
                 "Pedile al usuario que toque \"Abrir proyecto\" para seguir; recién ahí vas a poder escribir el código.",
-            "Creó el proyecto $name${if (game) " (juego)" else ""}",
+            tr("Created the project $name${if (game) " (game)" else ""}", "Creó el proyecto $name${if (game) " (juego)" else ""}"),
             newProjectRef = repo.refOf(dir),
         )
     }

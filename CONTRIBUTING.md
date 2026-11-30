@@ -38,7 +38,7 @@ The app is Kotlin + Jetpack Compose (package `dev.rustdroid.ide`, folder `androi
 
 - Bug fixes, with a test when it's possible.
 - Features that were agreed in an issue.
-- Better texts and translations. The app is in Spanish (`res/values/`) and English (`res/values-en/`): add new strings to **both**.
+- Better texts and translations. The app is in English (`res/values/`, the default) and Spanish (`res/values-es/`): add new strings to **both**.
 - Docs and README improvements.
 
 We'll probably say no to:

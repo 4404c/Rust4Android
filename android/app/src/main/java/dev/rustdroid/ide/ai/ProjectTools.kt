@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import dev.rustdroid.ide.model.Diagnostic
 import dev.rustdroid.ide.model.FileNode
 import dev.rustdroid.ide.runtime.LiveDiagnostic
@@ -186,10 +187,10 @@ class ProjectTools(
                 "read_chat" -> readChat(arg("id"))
                 "cargo_check" -> cargoCheck()
                 "run_program" -> runProgram()
-                else -> Outcome("Error: la herramienta '$name' no existe.", "Pidió una herramienta desconocida ($name)")
+                else -> Outcome("Error: la herramienta '$name' no existe.", tr("Asked for an unknown tool ($name)", "Pidió una herramienta desconocida ($name)"))
             }
         } catch (e: Exception) {
-            Outcome("Error: ${e.message ?: e}", "Falló $name: ${e.message ?: e}")
+            Outcome("Error: ${e.message ?: e}", tr("$name failed: ${e.message ?: e}", "Falló $name: ${e.message ?: e}"))
         }
     }
 
@@ -200,26 +201,26 @@ class ProjectTools(
         val lines = nodes.take(MAX_LIST).map { if (it.isDirectory) it.relativePath + "/" else it.relativePath }
         val more = if (nodes.size > MAX_LIST) "\n… y ${nodes.size - MAX_LIST} más" else ""
         val text = if (lines.isEmpty()) "(el proyecto está vacío)" else lines.joinToString("\n") + more
-        return Outcome(text, "Miró la lista de archivos (${nodes.count { !it.isDirectory }})")
+        return Outcome(text, nodes.count { !it.isDirectory }.let { tr("Looked at the file list ($it)", "Miró la lista de archivos ($it)") })
     }
 
     private suspend fun readFile(path: String): Outcome {
-        if (path.isBlank()) return Outcome("Error: falta 'path'.", "Quiso leer un archivo sin decir cuál")
+        if (path.isBlank()) return Outcome("Error: falta 'path'.", tr("Tried to read a file without saying which", "Quiso leer un archivo sin decir cuál"))
         // R4A (auditoría M3): ruta normalizada y, siguiendo symlinks, dentro del proyecto
         val rel = Fs.normalizeRelative(path)
         val f = withContext(Dispatchers.IO) { Fs.resolveInside(bridge.projectDir, rel) }
-        bridge.bufferText(rel)?.let { return Outcome(clip(it), "Leyó $rel") }
+        bridge.bufferText(rel)?.let { return Outcome(clip(it), tr("Read $rel", "Leyó $rel")) }
         val text = withContext(Dispatchers.IO) {
             if (!f.isFile) return@withContext null
             if (f.length() > MAX_FILE_BYTES) return@withContext "Error: el archivo es muy grande (${f.length() / 1024} KB)."
             val bytes = f.readBytes()
             if (bytes.any { it == 0.toByte() }) "Error: '$rel' no es un archivo de texto." else String(bytes)
-        } ?: return Outcome("Error: no existe el archivo '$rel'.", "Buscó $rel (no existe)")
-        return Outcome(clip(text), "Leyó $rel")
+        } ?: return Outcome("Error: no existe el archivo '$rel'.", tr("Looked for $rel (not found)", "Buscó $rel (no existe)"))
+        return Outcome(clip(text), tr("Read $rel", "Leyó $rel"))
     }
 
     private suspend fun search(query: String): Outcome {
-        if (query.isEmpty()) return Outcome("Error: falta 'query'.", "Quiso buscar sin decir qué")
+        if (query.isEmpty()) return Outcome("Error: falta 'query'.", tr("Tried to search without saying what", "Quiso buscar sin decir qué"))
         val hits = withContext(Dispatchers.IO) {
             val out = mutableListOf<String>()
             val root = bridge.projectDir
@@ -240,7 +241,7 @@ class ProjectTools(
             out
         }
         val text = if (hits.isEmpty()) "Sin resultados para \"$query\"." else hits.joinToString("\n")
-        return Outcome(text, "Buscó «$query» (${hits.size} resultado${if (hits.size == 1) "" else "s"})")
+        return Outcome(text, tr("Searched for “$query” (${hits.size} result${if (hits.size == 1) "" else "s"})", "Buscó «$query» (${hits.size} resultado${if (hits.size == 1) "" else "s"})"))
     }
 
     private fun problems(): Outcome {
@@ -270,7 +271,7 @@ class ProjectTools(
         val errors = live.count { it.isError } + run.count { it.severity == dev.rustdroid.ide.model.Severity.ERROR }
         val warnings = live.count { !it.isError } + run.count { it.severity == dev.rustdroid.ide.model.Severity.WARNING }
         if (sb.isEmpty()) sb.append("No hay errores ni advertencias.")
-        return Outcome(clip(sb.toString()), "Revisó Problems ($errors errores, $warnings advertencias)")
+        return Outcome(clip(sb.toString()), tr("Checked Problems ($errors errors, $warnings warnings)", "Revisó Problems ($errors errores, $warnings advertencias)"))
     }
 
     private fun editorState(): Outcome {
@@ -280,25 +281,25 @@ class ProjectTools(
             appendLine("Archivo abierto: ${active ?: "(ninguno)"}")
             appendLine("Sin guardar: ${if (unsaved.isEmpty()) "(ninguno)" else unsaved.joinToString(", ")}")
         }
-        return Outcome(text, "Miró qué archivo tenés abierto")
+        return Outcome(text, tr("Checked which file you have open", "Miró qué archivo tenés abierto"))
     }
 
     // ---------------- charlas anteriores ----------------
 
     private fun listChats(): Outcome {
-        val h = history ?: return Outcome("No hay charlas guardadas.", "Miró las charlas (no hay)")
+        val h = history ?: return Outcome("No hay charlas guardadas.", tr("Looked at the chats (none)", "Miró las charlas (no hay)"))
         val others = h.chats().filter { it.id != h.currentChatId() }
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT)
         val text = if (others.isEmpty()) "No hay otras charlas en este proyecto."
         else others.joinToString("\n") { "${it.id} · ${fmt.format(java.util.Date(it.updatedAt))} · ${it.messages} mensajes · ${it.title.take(80)}" }
-        return Outcome(text, "Miró las otras charlas (${others.size})")
+        return Outcome(text, tr("Looked at the other chats (${others.size})", "Miró las otras charlas (${others.size})"))
     }
 
     private fun readChat(id: String): Outcome {
-        val h = history ?: return Outcome("Error: no hay charlas guardadas.", "Quiso leer una charla (no hay)")
-        val text = h.transcript(id) ?: return Outcome("Error: no existe la charla '$id'. Usá list_chats.", "Quiso leer una charla que no existe")
+        val h = history ?: return Outcome("Error: no hay charlas guardadas.", tr("Tried to read a chat (there are none)", "Quiso leer una charla (no hay)"))
+        val text = h.transcript(id) ?: return Outcome("Error: no existe la charla '$id'. Usá list_chats.", tr("Tried to read a chat that does not exist", "Quiso leer una charla que no existe"))
         val title = h.chats().firstOrNull { it.id == id }?.title.orEmpty().take(40)
-        return Outcome(clip(text), "Leyó la charla «$title»")
+        return Outcome(clip(text), tr("Read the chat “$title”", "Leyó la charla «$title»"))
     }
 
     // ---------------- fase 4: compilar y probar ----------------
@@ -347,7 +348,7 @@ class ProjectTools(
         }
         return Outcome(
             "El usuario NO permitió compilar con los cambios en $files. No se compiló. Explicale qué hacen esos cambios, o que los deshaga con las tarjetas del chat.",
-            "No compiló: no permitiste los cambios en $files",
+            tr("Did not build: you did not allow the changes in $files", "No compiló: no permitiste los cambios en $files"),
         )
     }
 
@@ -355,7 +356,7 @@ class ProjectTools(
         buildApproval()?.let { return it }
         // en modo Plan, sin internet
         val r = bridge.cargoCheck(planMode) ?: return Outcome(
-            "Error: la toolchain de Rust no está instalada.", "No pudo compilar (falta la toolchain)",
+            "Error: la toolchain de Rust no está instalada.", tr("Could not build (the toolchain is missing)", "No pudo compilar (falta la toolchain)"),
         )
         val errors = r.diagnostics.count { it.isError }
         val warnings = r.diagnostics.size - errors
@@ -372,13 +373,13 @@ class ProjectTools(
         if (!r.success && errors == 0) {
             sb.appendLine("cargo falló:")
             r.stderrTail.filter { it.isNotBlank() }.takeLast(20).forEach { sb.appendLine(it) }
-            return Outcome(clip(sb.toString()), "Compiló: cargo falló (mirá el chat)")
+            return Outcome(clip(sb.toString()), tr("Built: cargo failed (see the chat)", "Compiló: cargo falló (mirá el chat)"))
         }
         if (sb.isEmpty()) sb.append("Compila sin errores ni advertencias.")
         val summary = when {
-            errors > 0 -> "Compiló: $errors error${if (errors == 1) "" else "es"}, $warnings advertencia${if (warnings == 1) "" else "s"}"
-            warnings > 0 -> "Compiló bien ($warnings advertencia${if (warnings == 1) "" else "s"})"
-            else -> "Compiló bien ✓"
+            errors > 0 -> tr("Built: $errors error${if (errors == 1) "" else "s"}, $warnings warning${if (warnings == 1) "" else "s"}", "Compiló: $errors error${if (errors == 1) "" else "es"}, $warnings advertencia${if (warnings == 1) "" else "s"}")
+            warnings > 0 -> tr("Built fine ($warnings warning${if (warnings == 1) "" else "s"})", "Compiló bien ($warnings advertencia${if (warnings == 1) "" else "s"})")
+            else -> tr("Built fine ✓", "Compiló bien ✓")
         }
         return Outcome(clip(sb.toString()), summary)
     }
@@ -386,12 +387,12 @@ class ProjectTools(
     private suspend fun runProgram(): Outcome {
         if (bridge.isGame()) return Outcome(
             "Es un juego de macroquad: no se puede ejecutar desde acá. Pedile al usuario que toque ▶ para verlo.",
-            "Es un juego: lo abrís vos con ▶",
+            tr("It is a game: open it yourself with ▶", "Es un juego: lo abrís vos con ▶"),
         )
         buildApproval()?.let { return it }
         if (!runApproved) {
             if (!ask(Ask.Run)) {
-                return Outcome("El usuario no permitió ejecutar el programa. No lo vuelvas a pedir en este pedido.", "No le permitiste ejecutar el programa")
+                return Outcome("El usuario no permitió ejecutar el programa. No lo vuelvas a pedir en este pedido.", tr("You did not let it run the program", "No le permitiste ejecutar el programa"))
             }
             runApproved = true
         }
@@ -409,9 +410,9 @@ class ProjectTools(
             append(lines.joinToString("\n").ifBlank { "(no imprimió nada)" })
         }
         val summary = when {
-            result == null -> "Ejecutó el programa (se cortó a los 2 min)"
-            result.success -> "Ejecutó el programa ✓"
-            else -> "Ejecutó el programa: falló (código ${result.exitCode})"
+            result == null -> tr("Ran the program (stopped after 2 min)", "Ejecutó el programa (se cortó a los 2 min)")
+            result.success -> tr("Ran the program ✓", "Ejecutó el programa ✓")
+            else -> tr("Ran the program: it failed (code ${result.exitCode})", "Ejecutó el programa: falló (código ${result.exitCode})")
         }
         return Outcome(clip(text), summary)
     }
@@ -447,63 +448,63 @@ class ProjectTools(
         }
 
     private suspend fun writeFile(path: String, content: String?): Outcome {
-        if (content == null) return Outcome("Error: falta 'content'.", "Quiso escribir un archivo sin contenido")
-        if (content.length > MAX_WRITE_CHARS) return Outcome("Error: contenido demasiado largo.", "Quiso escribir un archivo enorme")
+        if (content == null) return Outcome("Error: falta 'content'.", tr("Tried to write a file with no content", "Quiso escribir un archivo sin contenido"))
+        if (content.length > MAX_WRITE_CHARS) return Outcome("Error: contenido demasiado largo.", tr("Tried to write a huge file", "Quiso escribir un archivo enorme"))
         val (rel, f) = target(path)
-        if (f.isDirectory) return Outcome("Error: '$rel' es una carpeta.", "Quiso escribir sobre la carpeta $rel")
+        if (f.isDirectory) return Outcome("Error: '$rel' es una carpeta.", tr("Tried to write over the folder $rel", "Quiso escribir sobre la carpeta $rel"))
         val before = current(rel, f)
-        if (before == content) return Outcome("Sin cambios: '$rel' ya tenía ese contenido.", "$rel ya estaba así")
+        if (before == content) return Outcome("Sin cambios: '$rel' ya tenía ese contenido.", tr("$rel was already like that", "$rel ya estaba así"))
         withContext(Dispatchers.IO) { guard.beforeAiWrite(rel); f.parentFile?.mkdirs(); Fs.writeAtomic(f, content) }
         bridge.onExternalWrite(rel, content)
-        val summary = if (before == null) "Creó $rel (${lineCount(content)} líneas)" else "Cambió $rel (${diffStat(before, content)})"
+        val summary = if (before == null) tr("Created $rel (${lineCount(content)} lines)", "Creó $rel (${lineCount(content)} líneas)") else tr("Changed $rel (${diffStat(before, content)})", "Cambió $rel (${diffStat(before, content)})")
         return Outcome("Listo: '$rel' guardado.", summary, Change(bridge.projectDir, rel, before, content))
     }
 
     private suspend fun editFile(path: String, old: String?, new: String?): Outcome {
-        if (old.isNullOrEmpty() || new == null) return Outcome("Error: faltan 'old_text' o 'new_text'.", "Quiso editar sin decir qué")
+        if (old.isNullOrEmpty() || new == null) return Outcome("Error: faltan 'old_text' o 'new_text'.", tr("Tried to edit without saying what", "Quiso editar sin decir qué"))
         val (rel, f) = target(path)
-        val before = current(rel, f) ?: return Outcome("Error: no existe '$rel'.", "Quiso editar $rel (no existe)")
+        val before = current(rel, f) ?: return Outcome("Error: no existe '$rel'.", tr("Tried to edit $rel (not found)", "Quiso editar $rel (no existe)"))
         var count = 0
         var at = before.indexOf(old)
         while (at >= 0 && count < 2) { count++; at = before.indexOf(old, at + 1) }
         if (count == 0) return Outcome(
             "Error: old_text no aparece en '$rel'. Leelo de nuevo con read_file y copiá el fragmento exacto.",
-            "No encontró el fragmento a cambiar en $rel",
+            tr("Could not find the text to change in $rel", "No encontró el fragmento a cambiar en $rel"),
         )
         if (count > 1) return Outcome(
             "Error: old_text aparece más de una vez en '$rel'. Agregá más líneas alrededor para que sea único.",
-            "El fragmento aparece más de una vez en $rel",
+            tr("The text appears more than once in $rel", "El fragmento aparece más de una vez en $rel"),
         )
         val after = before.replace(old, new)
         withContext(Dispatchers.IO) { guard.beforeAiWrite(rel); Fs.writeAtomic(f, after) }
         bridge.onExternalWrite(rel, after)
-        return Outcome("Listo: '$rel' editado.", "Cambió $rel (${diffStat(before, after)})", Change(bridge.projectDir, rel, before, after))
+        return Outcome("Listo: '$rel' editado.", tr("Changed $rel (${diffStat(before, after)})", "Cambió $rel (${diffStat(before, after)})"), Change(bridge.projectDir, rel, before, after))
     }
 
     private suspend fun createFolder(path: String): Outcome {
         val (rel, f) = target(path)
-        if (f.exists()) return Outcome("Ya existe '$rel'.", "La carpeta $rel ya existía")
+        if (f.exists()) return Outcome("Ya existe '$rel'.", tr("The folder $rel already existed", "La carpeta $rel ya existía"))
         withContext(Dispatchers.IO) { if (!f.mkdirs()) throw java.io.IOException("no se pudo crear '$rel'") }
         bridge.onExternalWrite(rel, null)
-        return Outcome("Listo: carpeta '$rel' creada.", "Creó la carpeta $rel/", Change(bridge.projectDir, rel, null, null, isDir = true))
+        return Outcome("Listo: carpeta '$rel' creada.", tr("Created the folder $rel/", "Creó la carpeta $rel/"), Change(bridge.projectDir, rel, null, null, isDir = true))
     }
 
     private suspend fun deleteFile(path: String): Outcome {
         val (rel, f) = target(path)
-        if (rel == "Cargo.toml") return Outcome("Error: no se puede borrar el Cargo.toml del proyecto.", "Quiso borrar Cargo.toml (no se permite)")
+        if (rel == "Cargo.toml") return Outcome("Error: no se puede borrar el Cargo.toml del proyecto.", tr("Tried to delete Cargo.toml (not allowed)", "Quiso borrar Cargo.toml (no se permite)"))
         if (f.isDirectory) return deleteFolder(rel, f)
-        val before = current(rel, f) ?: return Outcome("Error: no existe '$rel'.", "Quiso borrar $rel (no existe)")
+        val before = current(rel, f) ?: return Outcome("Error: no existe '$rel'.", tr("Tried to delete $rel (not found)", "Quiso borrar $rel (no existe)"))
         if (askBeforeDelete && !ask(Ask.Delete(rel, isDir = false))) return deleteRefused(rel)
         withContext(Dispatchers.IO) { guard.beforeAiWrite(rel); if (!f.delete()) throw java.io.IOException("no se pudo borrar '$rel'") }
         bridge.onExternalWrite(rel, null)
-        return Outcome("Listo: '$rel' borrado.", "Borró $rel", Change(bridge.projectDir, rel, before, null))
+        return Outcome("Listo: '$rel' borrado.", tr("Deleted $rel", "Borró $rel"), Change(bridge.projectDir, rel, before, null))
     }
 
     /** R4A: borrar una carpeta, siempre con permiso; guarda lo que tenía para Deshacer. */
     private suspend fun deleteFolder(rel: String, dir: File): Outcome {
         if (rel.isEmpty() || rel == "src") return Outcome(
             "Error: no se puede borrar '${rel.ifEmpty { "." }}' entero. Borrá los archivos de a uno.",
-            "Quiso borrar ${rel.ifEmpty { "el proyecto" }} (no se permite)",
+            tr("Tried to delete ${rel.ifEmpty { "the project" }} (not allowed)", "Quiso borrar ${rel.ifEmpty { "el proyecto" }} (no se permite)"),
         )
         val removed = LinkedHashMap<String, String>()
         var size = 0L
@@ -532,14 +533,14 @@ class ProjectTools(
         val n = "${files.size} archivo${if (files.size == 1) "" else "s"}"
         return Outcome(
             "Listo: carpeta '$rel' borrada ($n).",
-            "Borró la carpeta $rel/ ($n)",
+            tr("Deleted the folder $rel/ ($n)", "Borró la carpeta $rel/ ($n)"),
             Change(bridge.projectDir, rel, null, null, isDir = true, removed = removed),
         )
     }
 
     private fun deleteRefused(rel: String) = Outcome(
         "El usuario no quiso borrarlo: '$rel' sigue ahí. No lo vuelvas a intentar salvo que te lo pida.",
-        "No borró $rel: no quisiste",
+        tr("Did not delete $rel: you said no", "No borró $rel: no quisiste"),
     )
 
     // ---------------- ayudas ----------------

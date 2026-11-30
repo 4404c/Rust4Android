@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
@@ -77,12 +78,12 @@ class ChatGptAuth(private val http: OkHttpClient) {
 
             val params = waitForCallback(server, state)
             params["error"]?.let {
-                throw AuthException(if (it == "access_denied") "Cancelaste el inicio de sesión." else "OpenAI respondió: $it")
+                throw AuthException(if (it == "access_denied") tr("You canceled the sign-in.", "Cancelaste el inicio de sesión.") else tr("OpenAI answered: $it", "OpenAI respondió: $it"))
             }
-            if (params["state"] != state) throw AuthException("La respuesta no coincide con este inicio de sesión. Probá de nuevo.")
-            val code = params["code"] ?: throw AuthException("OpenAI no devolvió un código.")
+            if (params["state"] != state) throw AuthException(tr("The response does not match this sign-in. Try again.", "La respuesta no coincide con este inicio de sesión. Probá de nuevo."))
+            val code = params["code"] ?: throw AuthException(tr("OpenAI did not return a code.", "OpenAI no devolvió un código."))
             val clientId = params["client_id"] ?: savedClient
-                ?: throw AuthException("OpenAI no devolvió el client_id de la app.")
+                ?: throw AuthException(tr("OpenAI did not return the app's client_id.", "OpenAI no devolvió el client_id de la app."))
             prefs(context).edit().putString(KEY_CLIENT_ID, clientId).apply()
 
             val tokens = postForm(
@@ -96,10 +97,10 @@ class ChatGptAuth(private val http: OkHttpClient) {
                     .build(),
             )
             tokens.optString("id_token").takeIf { it.isNotEmpty() }?.let { idToken ->
-                if (jwtClaim(idToken, "nonce") != nonce) throw AuthException("La respuesta de OpenAI no es válida (nonce). Probá de nuevo.")
+                if (jwtClaim(idToken, "nonce") != nonce) throw AuthException(tr("OpenAI's response is not valid (nonce). Try again.", "La respuesta de OpenAI no es válida (nonce). Probá de nuevo."))
             }
             if (!tokens.optString("scope").split(" ").contains("chatgpt.tokens.use.direct")) {
-                throw AuthException("Tu cuenta no dio permiso para usar el plan de ChatGPT en esta app.")
+                throw AuthException(tr("Your account did not allow using your ChatGPT plan in this app.", "Tu cuenta no dio permiso para usar el plan de ChatGPT en esta app."))
             }
             store(tokens, clientId, previousRefresh = null).toString()
         } finally {
@@ -169,9 +170,9 @@ class ChatGptAuth(private val http: OkHttpClient) {
             val socket = try {
                 server.accept()
             } catch (e: SocketTimeoutException) {
-                throw AuthException("Pasaron 5 minutos sin respuesta de OpenAI. Probá de nuevo.")
+                throw AuthException(tr("5 minutes passed with no answer from OpenAI. Try again.", "Pasaron 5 minutos sin respuesta de OpenAI. Probá de nuevo."))
             } catch (e: java.net.SocketException) {
-                throw AuthException("Se canceló el inicio de sesión.")
+                throw AuthException(tr("The sign-in was canceled.", "Se canceló el inicio de sesión."))
             }
             socket.use { s ->
                 s.soTimeout = 10_000
@@ -189,8 +190,8 @@ class ChatGptAuth(private val http: OkHttpClient) {
                 val ok = uri.getQueryParameter("error") == null
                 val html = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
                     |<title>R4A</title></head><body style="font-family:sans-serif;background:#111;color:#eee;text-align:center;padding:48px 16px">
-                    |<h2>${if (ok) "Listo ✓" else "No se pudo iniciar sesión"}</h2>
-                    |<p>${if (ok) "Ya podés volver a R4A." else "Volvé a R4A e intentá de nuevo."}</p>
+                    |<h2>${if (ok) tr("Done ✓", "Listo ✓") else tr("Could not sign in", "No se pudo iniciar sesión")}</h2>
+                    |<p>${if (ok) tr("You can go back to R4A now.", "Ya podés volver a R4A.") else tr("Go back to R4A and try again.", "Volvé a R4A e intentá de nuevo.")}</p>
                     |<p><a style="color:#9cd634;font-size:20px" href="intent:#Intent;package=dev.rustdroid.ide;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end">Volver a R4A</a></p>
                     |</body></html>""".trimMargin()
                 val body = html.toByteArray()
@@ -224,8 +225,8 @@ class ChatGptAuth(private val http: OkHttpClient) {
                     when (err) {
                         "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired",
                         "refresh_token_invalidated", "refresh_token_reused" -> SESSION_LOST
-                        "invalid_client" -> "OpenAI no reconoce a R4A como app (invalid_client)."
-                        else -> "Error ${resp.code} al iniciar sesión con ChatGPT${if (err.isNotEmpty()) ": $err" else ""}"
+                        "invalid_client" -> tr("OpenAI does not recognize R4A as an app (invalid_client).", "OpenAI no reconoce a R4A como app (invalid_client).")
+                        else -> tr("Error ${resp.code} signing in with ChatGPT${if (err.isNotEmpty()) ": $err" else ""}", "Error ${resp.code} al iniciar sesión con ChatGPT${if (err.isNotEmpty()) ": $err" else ""}")
                     },
                 )
             }

@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
@@ -130,10 +131,10 @@ class AnthropicChat {
             val message = acc.message()
             when (message.stopReason().orElse(null)) {
                 StopReason.REFUSAL -> throw AiClient.AiException(
-                    "Claude no quiso responder este pedido (filtro de seguridad). Probá con otras palabras.",
+                    tr("Claude declined to answer this request (safety filter). Try other words.", "Claude no quiso responder este pedido (filtro de seguridad). Probá con otras palabras."),
                 )
                 StopReason.MAX_TOKENS -> throw AiClient.AiException(
-                    "La respuesta se cortó por largo. Pedile que siga en partes más chicas.",
+                    tr("The answer was cut off for being too long. Ask it to continue in smaller parts.", "La respuesta se cortó por largo. Pedile que siga en partes más chicas."),
                 )
                 else -> {}
             }
@@ -244,15 +245,15 @@ class AnthropicChat {
         block()
     } catch (e: AnthropicServiceException) {
         val hint = when (e.statusCode()) {
-            401, 403 -> "La API key de Anthropic no es válida o no tiene permiso"
-            404 -> "No se encontró (¿modelo mal escrito?)"
-            429 -> "Llegaste al límite de pedidos de Anthropic; esperá un rato"
-            529 -> "Anthropic está sobrecargado; probá en un rato"
-            else -> "Error ${e.statusCode()} de Anthropic"
+            401, 403 -> tr("The Anthropic API key is not valid or has no permission", "La API key de Anthropic no es válida o no tiene permiso")
+            404 -> tr("Not found (is the model misspelled?)", "No se encontró (¿modelo mal escrito?)")
+            429 -> tr("You hit Anthropic's request limit; wait a while", "Llegaste al límite de pedidos de Anthropic; esperá un rato")
+            529 -> tr("Anthropic is overloaded; try again in a while", "Anthropic está sobrecargado; probá en un rato")
+            else -> tr("Error ${e.statusCode()} from Anthropic", "Error ${e.statusCode()} de Anthropic")
         }
         throw AiClient.AiException("$hint: ${e.message}")
     } catch (e: com.anthropic.errors.AnthropicIoException) {
-        throw AiClient.AiException("Sin conexión o Anthropic no respondió (${e.message})")
+        throw AiClient.AiException(tr("No connection, or Anthropic did not answer (${e.message})", "Sin conexión o Anthropic no respondió (${e.message})"))
     }
 
     private companion object {

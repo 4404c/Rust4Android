@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -128,7 +129,7 @@ class ChatGptClient(baseHttp: OkHttpClient) {
         try {
             call.execute().use { resp ->
                 if (!resp.isSuccessful) throw AiClient.AiException(errorText(resp.code, resp.body?.string().orEmpty()))
-                val source = resp.body?.source() ?: throw AiClient.AiException("Respuesta vacía de ChatGPT")
+                val source = resp.body?.source() ?: throw AiClient.AiException(tr("Empty response from ChatGPT", "Respuesta vacía de ChatGPT"))
                 val text = StringBuilder()
                 val calls = ArrayList<AiClient.ToolCall>()
                 var completed = false
@@ -156,7 +157,7 @@ class ChatGptClient(baseHttp: OkHttpClient) {
                         }
                         "response.completed" -> { completed = true; break }
                         "response.incomplete" -> throw AiClient.AiException(
-                            "ChatGPT cortó la respuesta antes de terminar. Pedile que siga.",
+                            tr("ChatGPT cut the answer off before finishing. Ask it to continue.", "ChatGPT cortó la respuesta antes de terminar. Pedile que siga."),
                         )
                         "response.failed" -> throw AiClient.AiException(
                             failText(ev["response"]?.jsonObject?.get("error")?.jsonObject),
@@ -166,13 +167,13 @@ class ChatGptClient(baseHttp: OkHttpClient) {
                 }
                 if (!completed) {
                     currentCoroutineContext().ensureActive()
-                    throw AiClient.AiException("Se cortó la conexión con ChatGPT a mitad de la respuesta.")
+                    throw AiClient.AiException(tr("The connection to ChatGPT dropped in the middle of the answer.", "Se cortó la conexión con ChatGPT a mitad de la respuesta."))
                 }
                 AiClient.Reply(text.toString(), calls)
             }
         } catch (e: IOException) {
             currentCoroutineContext().ensureActive()
-            throw AiClient.AiException("Sin conexión o ChatGPT no respondió (${e.message})")
+            throw AiClient.AiException(tr("No connection, or ChatGPT did not answer (${e.message})", "Sin conexión o ChatGPT no respondió (${e.message})"))
         } finally {
             handle?.dispose()
         }
@@ -185,7 +186,7 @@ class ChatGptClient(baseHttp: OkHttpClient) {
             return call.execute().use { block(it.body?.string().orEmpty(), it.code) }
         } catch (e: IOException) {
             currentCoroutineContext().ensureActive()
-            throw AiClient.AiException("Sin conexión o ChatGPT no respondió (${e.message})")
+            throw AiClient.AiException(tr("No connection, or ChatGPT did not answer (${e.message})", "Sin conexión o ChatGPT no respondió (${e.message})"))
         } finally {
             handle?.dispose()
         }
@@ -197,11 +198,11 @@ class ChatGptClient(baseHttp: OkHttpClient) {
         root?.get("error")?.let { e -> (e as? JsonObject)?.let { return failText(it) } }
         val detail = root?.get("detail")?.jsonPrimitive?.contentOrNull
         val hint = when (code) {
-            401 -> "ChatGPT no aceptó la sesión: borrá la conexión y volvé a iniciar sesión"
-            403 -> "Tu cuenta o tu región no permiten usar el plan de ChatGPT en esta app"
-            429 -> "Llegaste al límite de uso de tu plan de ChatGPT"
-            503 -> "El uso del plan de ChatGPT no está disponible ahora; probá en un rato"
-            else -> "Error $code de ChatGPT"
+            401 -> tr("ChatGPT did not accept the session: delete the connection and sign in again", "ChatGPT no aceptó la sesión: borrá la conexión y volvé a iniciar sesión")
+            403 -> tr("Your account or region does not allow using your ChatGPT plan in this app", "Tu cuenta o tu región no permiten usar el plan de ChatGPT en esta app")
+            429 -> tr("You hit your ChatGPT plan's usage limit", "Llegaste al límite de uso de tu plan de ChatGPT")
+            503 -> tr("Your ChatGPT plan is not available right now; try again in a while", "El uso del plan de ChatGPT no está disponible ahora; probá en un rato")
+            else -> tr("Error $code from ChatGPT", "Error $code de ChatGPT")
         }
         return if (detail != null) "$hint: $detail" else hint
     }
@@ -212,20 +213,20 @@ class ChatGptClient(baseHttp: OkHttpClient) {
         val msg = error?.get("message")?.jsonPrimitive?.contentOrNull
         val text = when (code) {
             "subscription_sharing_usage_limit_exceeded" ->
-                "Llegaste al límite de uso de tu plan de ChatGPT. Podés verlo en ${ChatGptAuth.USAGE_URL}"
+                tr("You hit your ChatGPT plan's usage limit. See it at ${ChatGptAuth.USAGE_URL}", "Llegaste al límite de uso de tu plan de ChatGPT. Podés verlo en ${ChatGptAuth.USAGE_URL}")
             "subscription_sharing_user_not_eligible" ->
-                "Tu cuenta de ChatGPT no puede usar el plan en esta app."
+                tr("Your ChatGPT account cannot use its plan in this app.", "Tu cuenta de ChatGPT no puede usar el plan en esta app.")
             "subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable" ->
-                "El uso del plan de ChatGPT no está disponible ahora; probá en un rato."
+                tr("Your ChatGPT plan is not available right now; try again in a while.", "El uso del plan de ChatGPT no está disponible ahora; probá en un rato.")
             "subscription_sharing_unsupported_capability" ->
-                "ChatGPT no acepta algo de este pedido en este modo${error?.get("param")?.jsonPrimitive?.contentOrNull?.let { " ($it)" }.orEmpty()}."
+                (error?.get("param")?.jsonPrimitive?.contentOrNull?.let { " ($it)" }.orEmpty()).let { p -> tr("ChatGPT does not accept part of this request in this mode$p.", "ChatGPT no acepta algo de este pedido en este modo$p.") }
             "subscription_sharing_route_not_supported" ->
-                "Este modo de ChatGPT no permite este tipo de pedido."
+                tr("This ChatGPT mode does not allow this kind of request.", "Este modo de ChatGPT no permite este tipo de pedido.")
             "subscription_sharing_invalid_user" ->
-                "Se cerró la sesión de ChatGPT. Borrá esta conexión y volvé a iniciar sesión."
+                tr("The ChatGPT session ended. Delete this connection and sign in again.", "Se cerró la sesión de ChatGPT. Borrá esta conexión y volvé a iniciar sesión.")
             else -> null
         }
-        return text ?: listOfNotNull("Error de ChatGPT", code, msg).joinToString(": ")
+        return text ?: listOfNotNull(tr("ChatGPT error", "Error de ChatGPT"), code, msg).joinToString(": ")
     }
 
     private companion object {

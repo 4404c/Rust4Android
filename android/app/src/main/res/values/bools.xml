@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- R4A: las capturas del tour de Ferrdroid están en inglés (drawable-en-nodpi): cambian algunas zonas resaltadas -->
-    <bool name="tour_shots_en">false</bool>
+    <!-- R4A: the Ferrdroid tour screenshots in drawable-nodpi are in English; Spanish ones are in drawable-es-nodpi -->
+    <bool name="tour_shots_en">true</bool>
 </resources>

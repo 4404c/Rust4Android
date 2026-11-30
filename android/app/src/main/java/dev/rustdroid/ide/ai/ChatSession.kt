@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import android.content.Context
 import dev.rustdroid.ide.util.Fs
 import kotlinx.coroutines.CoroutineScope
@@ -282,7 +283,7 @@ class ChatSession(
                         val out = if (_mode.value == Mode.PLAN && !home && call.name !in tools.planTools) {
                             ProjectTools.Outcome(
                                 "Error: estás en modo Plan; no podés usar '${call.name}'. Proponé el plan y esperá que el usuario pase a Build.",
-                                "No usó ${call.name} (modo Plan)",
+                                tr("Did not use ${call.name} (Plan mode)", "No usó ${call.name} (modo Plan)"),
                             )
                         } else {
                             // R4A (auditoría M4): las herramientas pueden pedir permiso en el chat
@@ -297,7 +298,7 @@ class ChatSession(
                         apiHistory += AiClient.Message("tool", out.result, toolCallId = call.id)
                     }
                     if (step == MAX_STEPS) {
-                        _messages.update { it + ChatMessage(Role.ERROR, "La IA hizo muchos pasos seguidos y se cortó acá. Pedile que siga.") }
+                        _messages.update { it + ChatMessage(Role.ERROR, tr("The AI took many steps in a row and stopped here. Ask it to continue.", "La IA hizo muchos pasos seguidos y se cortó acá. Pedile que siga.")) }
                     }
                 }
             } catch (e: AiClient.AiException) {
@@ -350,7 +351,7 @@ class ChatSession(
                 attempt++
                 val secs = kotlin.math.ceil(wait).toInt() + 1
                 _messages.update {
-                    it.dropLast(1) + ChatMessage(Role.TOOL, "Límite de ${cfg.provider.label}: espera $secs s y sigue…") + ChatMessage(Role.ASSISTANT, "")
+                    it.dropLast(1) + ChatMessage(Role.TOOL, tr("${cfg.provider.label} limit: waiting $secs s, then going on…", "Límite de ${cfg.provider.label}: espera $secs s y sigue…")) + ChatMessage(Role.ASSISTANT, "")
                 }
                 kotlinx.coroutines.delay(secs * 1000L)
             }
@@ -369,7 +370,7 @@ class ChatSession(
             if (e is kotlinx.coroutines.CancellationException || !("effort" in msg || "reasoning" in msg)) throw e
             effortSupported = false
             _messages.update {
-                it.dropLast(1) + ChatMessage(Role.TOOL, "Este modelo no permite elegir el esfuerzo; sigue sin eso") + ChatMessage(Role.ASSISTANT, "")
+                it.dropLast(1) + ChatMessage(Role.TOOL, tr("This model does not let you pick the effort; going on without it", "Este modelo no permite elegir el esfuerzo; sigue sin eso")) + ChatMessage(Role.ASSISTANT, "")
             }
             askWith(tools, cfg, key, "")
         }
@@ -406,14 +407,14 @@ class ChatSession(
                 // reintenta una vez; si vuelve a fallar, solo este paso sigue sin ellas
                 if (!ToolErrors.meansUnsupported(e.message)) {
                     _messages.update {
-                        it.dropLast(1) + ChatMessage(Role.TOOL, "La IA se trabó al usar una herramienta; reintenta") + ChatMessage(Role.ASSISTANT, "")
+                        it.dropLast(1) + ChatMessage(Role.TOOL, tr("The AI got stuck using a tool; retrying", "La IA se trabó al usar una herramienta; reintenta")) + ChatMessage(Role.ASSISTANT, "")
                     }
                     try {
                         return stream(defs)
                     } catch (e2: AiClient.AiException) {
                         if (!ToolErrors.isToolError(e2.message)) throw e2
                         _messages.update {
-                            it.dropLast(1) + ChatMessage(Role.TOOL, "Este paso sigue sin usar el proyecto") + ChatMessage(Role.ASSISTANT, "")
+                            it.dropLast(1) + ChatMessage(Role.TOOL, tr("This step goes on without using the project", "Este paso sigue sin usar el proyecto")) + ChatMessage(Role.ASSISTANT, "")
                         }
                         return withoutTools(stream, cfg)
                     }
@@ -460,12 +461,12 @@ class ChatSession(
                     // en .changes puede ser de un proyecto que se borró o se movió)
                     val open = b?.projectDir?.let { runCatching { it.canonicalPath }.getOrNull() }
                     if (open == null || open != runCatching { change.projectDir.canonicalPath }.getOrNull()) {
-                        return@runCatching "Este cambio es de una carpeta que ya no es la del proyecto abierto; no se deshizo."
+                        return@runCatching tr("This change belongs to a folder that is no longer the open project; it was not undone.", "Este cambio es de una carpeta que ya no es la del proyecto abierto; no se deshizo.")
                     }
                     val f = Fs.resolveInside(change.projectDir, change.path)
                     // R4A: carpeta que la IA borró — se vuelve a armar si no hay nada ahí
                     change.removed?.let { removed ->
-                        if (f.exists()) return@runCatching "Ya hay algo en ${change.path}; no se deshizo."
+                        if (f.exists()) return@runCatching tr("There is already something at ${change.path}; it was not undone.", "Ya hay algo en ${change.path}; no se deshizo.")
                         f.mkdirs()
                         removed.forEach { (r, text) ->
                             val t = Fs.resolveInside(change.projectDir, r.removeSuffix("/"))
@@ -478,12 +479,12 @@ class ChatSession(
                     }
                     if (change.isDir) {
                         if (f.isDirectory && (f.list()?.isEmpty() != false)) f.delete()
-                        else return@runCatching "La carpeta ${change.path} ya tiene archivos; no se borró."
+                        else return@runCatching tr("The folder ${change.path} already has files; it was not deleted.", "La carpeta ${change.path} ya tiene archivos; no se borró.")
                         return@runCatching null
                     }
                     val now = b?.takeIf { it.projectDir == change.projectDir }?.bufferText(change.path)
                         ?: if (f.isFile) f.readText() else null
-                    if (now != change.after) return@runCatching "${change.path} cambió después; no se deshizo para no perder lo nuevo."
+                    if (now != change.after) return@runCatching tr("${change.path} changed afterwards; it was not undone so the new work is kept.", "${change.path} cambió después; no se deshizo para no perder lo nuevo.")
                     if (change.before == null) f.delete()
                     else { f.parentFile?.mkdirs(); Fs.writeAtomic(f, change.before) }
                     null
@@ -552,7 +553,7 @@ class ChatSession(
     fun adopt(from: ChatSession, newName: String) {
         projectName = newName
         _messages.value = from._messages.value.map { it.copy(changeId = null, projectRef = null) } +
-            ChatMessage(Role.TOOL, "Seguimos en el proyecto $newName")
+            ChatMessage(Role.TOOL, tr("Now working in the project $newName", "Seguimos en el proyecto $newName"))
         apiHistory.clear()
         apiHistory += from.apiHistory
         apiHistory += AiClient.Message("user", "[R4A: ahora está abierto el proyecto nuevo \"$newName\"; tus herramientas trabajan sobre él]")

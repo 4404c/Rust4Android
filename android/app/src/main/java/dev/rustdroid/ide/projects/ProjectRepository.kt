@@ -329,8 +329,10 @@ class ProjectRepository(
                 val deps = if (base.endsWith("[dependencies]")) "" else "\n[dependencies]"
                 Fs.writeAtomic(toml, base + deps + "\n" + template.dependencies)
             }
-            template.code?.let { Fs.writeAtomic(File(dir, template.mainFile), it) }
-            for ((path, bytes) in template.files) {
+            // the example code follows the app language (Locale default is set by AppLanguage)
+            val spanish = java.util.Locale.getDefault().language == "es"
+            template.code(spanish)?.let { Fs.writeAtomic(File(dir, template.mainFile), it) }
+            for ((path, bytes) in template.files(spanish)) {
                 File(dir, path).apply { parentFile?.mkdirs() }.writeBytes(bytes)
             }
             dir
@@ -613,68 +615,13 @@ class ProjectRepository(
         /** R4A: dependencies of the game template. */
         const val GAME_DEPENDENCIES =
             "macroquad = { version = \"0.4\", default-features = false }\n" +
-                "# fijado: las versiones nuevas de fontdue piden Rust 1.87\n" +
+                "# pinned: newer fontdue versions need Rust 1.87\n" +
                 "fontdue = \"=0.9.3\"\n"
 
-        /** R4A: game template — a ball that bounces and follows your finger. */
-        /** R4A: the game template's 16x16 pixel-art ball (assets/pelota.png). */
+        /** R4A: the game template's 16x16 pixel-art ball (assets/ball.png, assets/pelota.png in Spanish). */
         val GAME_BALL_PNG: ByteArray = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgUlEQVR42mNkwAL+92j8xybOWHKDEUOMGI34DGLEqjkqD0Ivm0TQIBYUzTCNJAAmnDIEbIcbgNXfRGo+ESD3n4UcjcR5gQA4eeQbZQZQ5AKY7dRxAbbkSaztFhseMbKQoxFrXsCVD3BptNjwiBEjM50IkCMqM8E0YxhAyCBkjTAAAOZmNk8qdU26AAAAAElFTkSuQmCC",
         )
-
-        val GAME_MAIN_RS = """
-            |use macroquad::prelude::*;
-            |
-            |// Tu juego: la pelota rebota en los bordes y sigue tu dedo.
-            |// ▶ lo compila y lo abre como app. Atrás vuelve al editor.
-            |#[macroquad::main("Mi juego")]
-            |async fn main() {
-            |    // Imágenes: ponelas en la carpeta assets/ del proyecto y cargalas
-            |    // por su nombre. Van solas dentro de la APK al exportar.
-            |    // set_pc_assets_folder hace que el mismo código ande en una PC.
-            |    set_pc_assets_folder("assets");
-            |    let pelota = load_texture("pelota.png").await.expect("falta assets/pelota.png");
-            |    pelota.set_filter(FilterMode::Nearest); // pixel art nítido, sin borronear
-            |
-            |    let mut pos = vec2(200.0, 300.0);
-            |    let mut vel = vec2(400.0, 500.0);
-            |    let radio = 60.0;
-            |
-            |    loop {
-            |        // tiempo desde el cuadro anterior, con un tope: si el juego
-            |        // estuvo en pausa (fuiste al código o a otra app), sin el tope
-            |        // la pelota "saltaría" todo lo que se movería en ese tiempo
-            |        let dt = get_frame_time().min(1.0 / 20.0);
-            |        let (ancho, alto) = (screen_width(), screen_height());
-            |
-            |        pos += vel * dt;
-            |        if pos.x < radio { vel.x = vel.x.abs(); }
-            |        if pos.x > ancho - radio { vel.x = -vel.x.abs(); }
-            |        if pos.y < radio { vel.y = vel.y.abs(); }
-            |        if pos.y > alto - radio { vel.y = -vel.y.abs(); }
-            |        // que no quede afuera si la pantalla cambia de tamaño (al girar el celu)
-            |        pos.x = pos.x.min(ancho - radio).max(radio);
-            |        pos.y = pos.y.min(alto - radio).max(radio);
-            |
-            |        // tocá la pantalla para mover la pelota
-            |        for toque in touches() {
-            |            pos = toque.position;
-            |        }
-            |
-            |        clear_background(Color::from_rgba(30, 28, 40, 255));
-            |        // la imagen, del tamaño de la pelota y centrada en pos
-            |        draw_texture_ex(
-            |            &pelota,
-            |            pos.x - radio,
-            |            pos.y - radio,
-            |            WHITE,
-            |            DrawTextureParams { dest_size: Some(vec2(radio * 2.0, radio * 2.0)), ..Default::default() },
-            |        );
-            |        draw_text("Hola desde R4A", 40.0, 120.0, 80.0, WHITE);
-            |        next_frame().await
-            |    }
-            |}
-            |""".trimMargin()
 
         /**
          * Maps a SAF tree document id to an absolute filesystem path:

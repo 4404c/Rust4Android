@@ -62,7 +62,7 @@ fun FerrdroidTourScreen(wakeLines: List<String>, onClose: () -> Unit) {
     val context = LocalContext.current
     val still = remember { animationsOff(context) }
     val texts = remember { context.resources.getStringArray(R.array.ferrdroid_tour).toList() }
-    // las capturas en inglés (drawable-en-nodpi) tienen algunos botones en otro lugar
+    // the English shots (drawable-nodpi) and the Spanish ones (drawable-es-nodpi) put some buttons in other places
     val pages = remember { tourPages(context.resources.getBoolean(R.bool.tour_shots_en)) }
     val total = minOf(texts.size, pages.size)
     val pager = rememberPagerState { total }

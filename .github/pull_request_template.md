@@ -10,6 +10,6 @@
 
 - [ ] It builds: `./gradlew assembleDebug`
 - [ ] Tests pass: `./gradlew :app:testDebugUnitTest`
-- [ ] New user-facing text is in both `res/values/strings.xml` (Spanish) and `res/values-en/strings.xml` (English)
+- [ ] New user-facing text is in both `res/values/strings.xml` (English) and `res/values-es/strings.xml` (Spanish)
 - [ ] Big changes were discussed in an issue first
 - [ ] No API keys, passwords or personal data in the code, logs or screenshots

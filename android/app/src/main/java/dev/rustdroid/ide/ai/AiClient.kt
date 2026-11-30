@@ -1,5 +1,6 @@
 package dev.rustdroid.ide.ai
 
+import dev.rustdroid.ide.util.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -102,7 +103,7 @@ class AiClient(baseHttp: OkHttpClient) {
                 ?.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.contentOrNull }
                 ?.map { it.removePrefix("models/") } // Gemini antepone "models/"
                 ?.sorted()
-                ?: throw AiException("La respuesta no trae una lista de modelos")
+                ?: throw AiException(tr("The response has no list of models", "La respuesta no trae una lista de modelos"))
         }
     }
 
@@ -150,7 +151,7 @@ class AiClient(baseHttp: OkHttpClient) {
                 val body = resp.body?.string().orEmpty()
                 throw AiException(errorText(resp.code, body) + urlHint(baseUrl), retryAfter(resp, body))
             }
-            val source = resp.body?.source() ?: throw AiException("Respuesta vacía")
+            val source = resp.body?.source() ?: throw AiException(tr("Empty response", "Respuesta vacía"))
             val text = StringBuilder()
             // cada llamada: (id, nombre, argumentos) que van llegando en pedazos.
             // Gemini manda dos llamadas en paralelo con el MISMO index (y cada
@@ -216,7 +217,7 @@ class AiClient(baseHttp: OkHttpClient) {
             return call.execute().use(block)
         } catch (e: IOException) {
             currentCoroutineContext().ensureActive()
-            throw AiException("Sin conexión o el servidor no respondió (${e.message})")
+            throw AiException(tr("No connection, or the server did not answer (${e.message})", "Sin conexión o el servidor no respondió (${e.message})"))
         } finally {
             handle?.dispose()
         }
@@ -242,15 +243,15 @@ class AiClient(baseHttp: OkHttpClient) {
     /** Pista para un error común: la URL de Gemini sin el "/openai" del final. */
     private fun urlHint(baseUrl: String): String =
         if ("generativelanguage.googleapis.com" in baseUrl && !baseUrl.trimEnd('/').endsWith("/openai"))
-            "\n→ Para Gemini elegí el proveedor «Google Gemini» (no hace falta URL), o usá la URL https://generativelanguage.googleapis.com/v1beta/openai"
+            tr("\n→ For Gemini, pick the “Google Gemini” provider (no URL needed), or use the URL https://generativelanguage.googleapis.com/v1beta/openai", "\n→ Para Gemini elegí el proveedor «Google Gemini» (no hace falta URL), o usá la URL https://generativelanguage.googleapis.com/v1beta/openai")
         else ""
 
     private fun errorText(code: Int, body: String): String {
         val msg = errorMessage(body)
         val hint = when (code) {
-            401, 403 -> "La API key no es válida o no tiene permiso"
-            404 -> "No se encontró (¿URL o modelo mal escrito?)"
-            429 -> "Llegaste al límite de pedidos; esperá un rato"
+            401, 403 -> tr("The API key is not valid or has no permission", "La API key no es válida o no tiene permiso")
+            404 -> tr("Not found (is the URL or the model misspelled?)", "No se encontró (¿URL o modelo mal escrito?)")
+            429 -> tr("You hit the request limit; wait a while", "Llegaste al límite de pedidos; esperá un rato")
             else -> "Error $code"
         }
         return if (msg != null) "$hint: $msg" else hint

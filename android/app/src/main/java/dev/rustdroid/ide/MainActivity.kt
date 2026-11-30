@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
     /** R4A: ref del proyecto a abrir con el chat (se tocó "La IA terminó en…"). */
     private val pendingOpenChat = mutableStateOf<String?>(null)
 
-    // R4A: UI language chosen in Settings (Spanish by default)
+    // R4A: UI language chosen in Settings (the phone's language by default)
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(dev.rustdroid.ide.util.AppLanguage.wrap(newBase))
     }

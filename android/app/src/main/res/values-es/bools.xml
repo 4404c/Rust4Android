@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- R4A: the Spanish tour screenshots (drawable-es-nodpi) put a few highlighted areas in other places -->
+    <bool name="tour_shots_en">false</bool>
+</resources>
