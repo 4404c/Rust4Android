@@ -330,11 +330,19 @@
         <item>Each project has a terminal button that opens one right there.</item>
         <item>If you stay still for a while, I fall asleep. Zzz…</item>
         <item>That tickles!</item>
+        <item>Back up a project from its menu: it\'s saved as a .zip.</item>
+        <item>Need a crate? Tap Deps in the editor and search crates.io.</item>
+        <item>Don\'t like what the AI changed? Its card has an Undo button.</item>
+        <item>Safe mode keeps your photos and downloads out of your programs\' reach.</item>
+        <item>Exporting games? Save a backup of your signing key, just in case.</item>
+        <item>Fun fact: I\'m made of pixels and a little rust. The good kind.</item>
     </string-array>
     <string-array name="ferrdroid_wake">
         <item>Oops! I fell asleep…</item>
         <item>I\'m awake! I was compiling a dream.</item>
         <item>Hmm… what time is it?</item>
+        <item>Five more minutes… the borrow checker can wait.</item>
+        <item>I dreamed it compiled on the first try!</item>
     </string-array>
     <!-- R4A: artificial intelligence (phase 1: chat) -->
     <string name="ai_chat_menu">AI Chat</string>

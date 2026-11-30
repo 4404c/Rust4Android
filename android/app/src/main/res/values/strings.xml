@@ -334,11 +334,19 @@
         <item>Cada proyecto tiene su botón de terminal, que la abre ahí mismo.</item>
         <item>Si te quedás quieto un rato, me duermo. Zzz…</item>
         <item>¡Eso me hizo cosquillas!</item>
+        <item>Desde el menú de un proyecto hacés una copia de seguridad en .zip.</item>
+        <item>¿Te falta un crate? Tocá Deps en el editor y buscalo en crates.io.</item>
+        <item>¿No te gustó lo que cambió la IA? Su tarjeta tiene un botón Deshacer.</item>
+        <item>El modo seguro deja tus fotos y descargas lejos de tus programas.</item>
+        <item>¿Exportás juegos? Guardá un respaldo de tu clave de firma, por las dudas.</item>
+        <item>Dato: estoy hecho de píxeles y un poco de óxido. Del bueno.</item>
     </string-array>
     <string-array name="ferrdroid_wake">
         <item>¡Uy! Me dormí…</item>
         <item>¡Estoy despierto! Estaba compilando un sueño.</item>
         <item>Mmm… ¿qué hora es?</item>
+        <item>Cinco minutitos más… el borrow checker puede esperar.</item>
+        <item>¡Soñé que compilaba a la primera!</item>
     </string-array>
     <!-- R4A: inteligencia artificial (fase 1: chat) -->
     <string name="ai_chat_menu">Chat IA</string>
