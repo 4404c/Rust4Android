@@ -28,8 +28,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -100,6 +100,15 @@ fun GateScreen(
             )
             Spacer(Modifier.height(28.dp))
 
+            // R4A: the last verification checks, kept so they stay on screen
+            // next to the "installed" card until the user taps OK
+            var lastChecks by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf<List<dev.rustdroid.ide.model.VerifyCheck>>(emptyList())
+            }
+            (state as? ToolchainState.Verifying)?.let { v ->
+                androidx.compose.runtime.SideEffect { lastChecks = v.checks }
+            }
+
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -144,13 +153,15 @@ fun GateScreen(
                         onImport = { zipPicker.launch(arrayOf("application/zip")) },
                     )
 
-                    is ToolchainState.Ready -> ReadyCard()
-                }
-
-                // Navigation is driven from AppRoot; the card is the visual
-                // confirmation between the state flip and the screen change.
-                if (state is ToolchainState.Ready) {
-                    LaunchedEffect(Unit) { onReady() }
+                    // R4A: wait for the user to tap OK before leaving, so the
+                    // "it worked" moment is seen. Home then shows the Ferrdroid
+                    // tour if it was never seen.
+                    is ToolchainState.Ready -> {
+                        ReadyCard(state as ToolchainState.Ready, onAccept = onReady)
+                        if (lastChecks.isNotEmpty()) {
+                            VerifyCard(ToolchainState.Verifying(lastChecks), title = R.string.gate_checks_passed, note = null)
+                        }
+                    }
                 }
 
                 LogTail(manager)
@@ -160,7 +171,7 @@ fun GateScreen(
 }
 
 @Composable
-private fun ReadyCard() {
+private fun ReadyCard(ready: ToolchainState.Ready, onAccept: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -180,6 +191,39 @@ private fun ReadyCard() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
+            // R4A: what the download installed (the bundle's contents; versions
+            // of rustc and cargo come from the verification run)
+            Text(
+                stringResource(R.string.gate_installed_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            val v = dev.rustdroid.ide.toolchain.ToolchainDistro.RUST_VERSION
+            listOf(
+                ready.rustcVersion to stringResource(R.string.gate_pkg_rustc),
+                ready.cargoVersion to stringResource(R.string.gate_pkg_cargo),
+                "rust-std $v (aarch64-linux-android)" to stringResource(R.string.gate_pkg_std),
+                "rust-lld + libc++_shared.so" to stringResource(R.string.gate_pkg_link),
+                "BusyBox ${dev.rustdroid.ide.toolchain.ToolchainDistro.BUSYBOX_VERSION}" to stringResource(R.string.gate_pkg_busybox),
+            ).forEach { (name, what) ->
+                Column {
+                    Text(
+                        "• $name",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        what,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        modifier = Modifier.padding(start = 12.dp),
+                    )
+                }
+            }
+            Button(onClick = onAccept, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.gate_accept))
+            }
         }
     }
 }
@@ -317,20 +361,24 @@ private fun ExtractCard(state: ToolchainState.Extracting) {
 }
 
 @Composable
-private fun VerifyCard(state: ToolchainState.Verifying) {
+private fun VerifyCard(
+    state: ToolchainState.Verifying,
+    title: Int = R.string.gate_verifying,
+    note: Int? = R.string.gate_verifying_note,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(vertical = 12.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                stringResource(R.string.gate_verifying),
+                stringResource(title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
-            Text(
-                stringResource(R.string.gate_verifying_note),
+            if (note != null) Text(
+                stringResource(note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

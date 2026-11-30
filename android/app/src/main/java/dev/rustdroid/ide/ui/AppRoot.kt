@@ -98,7 +98,10 @@ fun AppRoot(
     val state by vm.toolchainState.collectAsStateWithLifecycle()
     val nav = rememberNavController()
 
-    val startDest = if (state is ToolchainState.Ready) Routes.HOME else Routes.GATE
+    // Decided once, when the app opens (the first state is read from disk, so
+    // it is already final). If it followed `state`, the NavHost would rebuild
+    // on Home the moment an install turns Ready, skipping the Gate's OK button.
+    val startDest = remember { if (state is ToolchainState.Ready) Routes.HOME else Routes.GATE }
 
     // ---- R4A: pantalla de carga con Ferrdroid (sólo al abrir la app) ----
     var splash by remember { mutableStateOf(!StartupProgress.finished) }
