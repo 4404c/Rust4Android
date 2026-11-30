@@ -439,13 +439,13 @@
     <string name="ai_settings_model_empty">No hay modelos que coincidan.</string>
     <!-- R4A: tour de Ferrdroid -->
     <string-array name="ferrdroid_tour">
-        <item>¡Hola! Soy Ferrdroid. Con R4A programás Rust en el celu, sin PC.</item>
-        <item>Tocá Nuevo proyecto para arrancar, o abrí una carpeta tuya con 📁.</item>
-        <item>Adentro tenés el editor. Tocá ▶ y tu programa corre acá mismo.</item>
-        <item>¿Algo falla? Problems te marca el error y Console muestra lo que imprime.</item>
-        <item>¿Juegos? Elegí la plantilla macroquad, probalo con ▶ y exportalo como APK.</item>
-        <item>¿No sabés Rust? ¡Tranqui! Poné la clave de una IA en Opciones, tocá AI y armá lo que quieras.</item>
-        <item>El AI de cada proyecto te ayuda a programar. ¡Listo! Me volvés a ver en Opciones.</item>
+        <item>¡Hola! Soy Ferrdroid. R4A compila y corre Rust de verdad en tu celu, sin PC.</item>
+        <item>Tocá Nuevo proyecto y elegí una plantilla: consola, juego, structs y más.</item>
+        <item>Este es el editor. Tocá ▶ y tu programa corre acá mismo.</item>
+        <item>¿Algo falla? Problems marca el error; Console muestra lo que imprime.</item>
+        <item>¿Juegos? Con macroquad lo probás con ▶ y lo exportás como APK.</item>
+        <item>La IA es opcional: poné tu clave en Opciones y te ayuda a programar.</item>
+        <item>Guardá copias desde el menú de cada proyecto. El modo seguro cuida tus archivos. ¡Listo!</item>
     </string-array>
     <string name="tour_skip">Saltar</string>
     <string name="tour_next">Siguiente</string>

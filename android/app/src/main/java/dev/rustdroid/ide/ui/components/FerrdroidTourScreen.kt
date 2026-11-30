@@ -115,8 +115,11 @@ private fun tourPages(en: Boolean): List<List<Shot>> = listOf(
         Shot(R.drawable.tour_game),
         Shot(R.drawable.tour_export, if (en) Rect(0.632f, 0.785f, 0.75f, 0.823f) else Rect(0.585f, 0.783f, 0.76f, 0.825f)), // Exportar
     ),
-    listOf(Shot(R.drawable.tour_chat_home, Rect(0.11f, 0.953f, 0.99f, 0.998f))),      // cuadro del chat
-    listOf(Shot(R.drawable.tour_chat_project, Rect(0.11f, 0.953f, 0.99f, 0.998f))),
+    listOf(
+        Shot(R.drawable.tour_chat_home, Rect(0.11f, 0.953f, 0.99f, 0.998f)),          // cuadro del chat
+        Shot(R.drawable.tour_chat_project, Rect(0.11f, 0.953f, 0.99f, 0.998f)),
+    ),
+    emptyList(), // copias y modo seguro: cierra con Ferrdroid grande
 )
 
 @Composable

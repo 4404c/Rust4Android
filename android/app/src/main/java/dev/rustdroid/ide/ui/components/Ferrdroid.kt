@@ -129,6 +129,10 @@ private const val SPRITE_W = 19
 private const val SPRITE_H = 9
 private const val SLEEP_AFTER_MS = 30_000L
 private const val BUBBLE_HIDE_MS = 9_000L
+
+/** R4A: velocidad del texto letra por letra (ms por letra / pausa en puntuación). */
+private const val TYPE_LETTER_MS = 18L
+private const val TYPE_PAUSE_MS = 90L
 private val HEADER_HEIGHT = 104.dp
 private val SPRITE_TOP_ROOM = 18.dp   // lugar arriba del sprite para las "z"
 private val SPRITE_BOX_HEIGHT = SPRITE_TOP_ROOM + PX * SPRITE_H
@@ -224,17 +228,19 @@ fun Ferrdroid(
             shown = text
         } else {
             shown = ""
+            // R4A: unas 3 veces más rápido que antes (60 ms por letra se hacía lento);
+            // el saltito va cada dos letras para que no parpadee
+            var letters = 0
             for (ch in text) {
                 shown += ch
                 if (ch.isLetterOrDigit()) {
-                    hop = true
-                    delay(45)
-                    hop = false
-                    delay(15)
+                    hop = letters++ % 2 == 0
+                    delay(TYPE_LETTER_MS)
                 } else {
-                    delay(if (ch in ".,!?¡¿:;…") 180 else 30)
+                    delay(if (ch in ".,!?¡¿:;…") TYPE_PAUSE_MS else TYPE_LETTER_MS)
                 }
             }
+            hop = false
         }
         talking = false
         if (tourNow != null) return@LaunchedEffect // en el tour el globo queda hasta el próximo paso
