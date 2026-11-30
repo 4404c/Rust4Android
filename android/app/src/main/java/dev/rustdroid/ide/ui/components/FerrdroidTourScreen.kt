@@ -103,9 +103,9 @@ private class Shot(@DrawableRes val res: Int, vararg val highlights: Rect)
 private fun tourPages(en: Boolean): List<List<Shot>> = listOf(
     emptyList(),
     listOf(
-        if (en) Shot(R.drawable.tour_new, Rect(0.635f, 0.927f, 0.975f, 0.988f), Rect(0.24f, 0.538f, 0.62f, 0.582f))
-        else Shot(R.drawable.tour_new, Rect(0.58f, 0.927f, 0.975f, 0.988f), Rect(0.24f, 0.555f, 0.65f, 0.597f)),
-    ), // Nuevo proyecto + Juego
+        if (en) Shot(R.drawable.tour_new, Rect(0.645f, 0.937f, 0.967f, 0.993f), Rect(0.233f, 0.559f, 0.752f, 0.689f))
+        else Shot(R.drawable.tour_new, Rect(0.589f, 0.937f, 0.967f, 0.993f), Rect(0.233f, 0.576f, 0.752f, 0.705f)),
+    ), // Nuevo proyecto + plantilla de juego
     listOf(Shot(R.drawable.tour_editor, Rect(0.80f, 0.0f, 0.90f, 0.05f))),             // ▶
     listOf(
         Shot(R.drawable.tour_problems, Rect(0.0f, 0.735f, 1.0f, 0.86f)),               // Problems
