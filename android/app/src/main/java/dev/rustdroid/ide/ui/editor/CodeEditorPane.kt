@@ -107,8 +107,8 @@ object RustEditor {
 
     fun createEditor(context: Context, dark: Boolean): CodeEditor {
         ensureInit(context)
-        val editor = CodeEditor(context)
-        editor.setEditorLanguage(createLanguage(context))
+        val editor = R4ACodeEditor(context)
+        editor.setEditorLanguage(CodeOnlyCompletion(createLanguage(context)))
         editor.setColorScheme(colorScheme(dark))
         applyProblemColors(editor, dark)
         // R4A: our error card (margins from the screen edges, more padding)
@@ -174,6 +174,48 @@ object RustEditor {
         // ("highlightedDelimitersForeground"). Setting it here does not stick:
         // the scheme re-applies its theme when attached to the editor.
         return TextMateColorScheme.create(registry, registry.currentThemeModel)
+    }
+}
+
+/**
+ * R4A: the Rust language, but word suggestions stay quiet while the cursor
+ * is inside a string, char literal or comment (typing `println!("hola")`
+ * used to pop up `fn`, `for`, `HashMap`…). Everything else is TextMate's.
+ */
+private class CodeOnlyCompletion(
+    private val base: TextMateLanguage,
+) : io.github.rosemoe.sora.lang.Language by base {
+    override fun requireAutoComplete(
+        content: io.github.rosemoe.sora.text.ContentReference,
+        position: io.github.rosemoe.sora.text.CharPosition,
+        publisher: io.github.rosemoe.sora.lang.completion.CompletionPublisher,
+        extraArguments: android.os.Bundle,
+    ) {
+        if (!RustTextContext.isCode(content, position.index)) return
+        base.requireAutoComplete(content, position, publisher, extraArguments)
+    }
+}
+
+/**
+ * R4A: sora lets you scroll right until the longest line ends at the middle
+ * of the screen, and while it is still measuring the lines of a freshly
+ * opened file (setText → async layout) the layout width is a 214748364 px
+ * placeholder — a fling in that moment threw a short template far off to
+ * the right. Here the limit is the longest line plus a small margin, and
+ * while measuring the view just stays where it is.
+ */
+private class R4ACodeEditor(context: Context) : CodeEditor(context) {
+    override fun getScrollMaxX(): Int {
+        val layout: io.github.rosemoe.sora.widget.layout.Layout? = layout
+        val width = layout?.layoutWidth ?: return 0
+        if (width >= MEASURING_PLACEHOLDER) return offsetX.coerceAtLeast(0)
+        val margin = 32 * resources.displayMetrics.density
+        return maxOf(0f, width + measureTextRegionOffset() + margin - getWidth()).toInt()
+    }
+
+    private companion object {
+        /** LineBreakLayout reports Integer.MAX_VALUE / 10 until its lines are measured. */
+        const val MEASURING_PLACEHOLDER = 100_000_000
     }
 }
 
