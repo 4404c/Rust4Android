@@ -660,7 +660,7 @@ Landed together, ahead of any terminal implementation code:
   (`od -c`) proved the file has always contained `branches: [main]` — the
   earlier rendering was the same display artifact that eats `[m`
   sequences. Recorded here so nobody re-reports it; no change was made.
-- **Phase 4 architecture plan** (`docs/phase3-terminal-architecture.md`):
+- **Phase 4 architecture plan** (`docs/design/terminal-architecture.md`):
   pre-implementation gate document for the native-terminal work —
   vendoring terminal-emulator/terminal-view @ termux-app `3b66f87`
   (Apache-2.0, `termux-shared` explicitly excluded with a no-transitive-
@@ -680,10 +680,10 @@ Version 0.1.6 (versionCode 7).
 ## 10. Phase 4 plan v2 — adversarial-review response (2026-09-10)
 
 The independent adversarial review of the Phase 4 terminal architecture
-plan returned **APPROVE WITH CONDITIONS** (`docs/Report.txt`). All
+plan returned **APPROVE WITH CONDITIONS** (independent review, kept in git history). All
 findings accepted, all conditions adopted; the plan was revised in place
 (v2, change log in plan §12.3) with the point-by-point response in
-`docs/phase3-review-response.md`. The corrections that change future
+the review response (also in git history). The corrections that change future
 *implementation* behavior (not just plan text) are recorded here because
 they are deviations from what §9 above originally specified:
 

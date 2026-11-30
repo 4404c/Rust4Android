@@ -20,4 +20,4 @@ another's).
   `support/PopupWindowCompatGingerbread.java` attribution)
 - `busybox-GPL-2.0.txt` — GPL-2.0-only text for the BusyBox executable
   (added at the BusyBox build step; see
-  `docs/phase3-terminal-architecture.md` §7)
+  `docs/design/terminal-architecture.md` §7)

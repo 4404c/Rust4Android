@@ -1,8 +1,13 @@
-# RustDroid — Android app (Phase 2)
+# R4A — Android app: how it works
 
-`dev.rustdroid.ide` — the IDE shell that bundles the Phase-1 toolchain and
-exposes it through a usable UI: project list, code editor, console, problems
-navigation, dependency management — all on-device, no PC, no root, no Termux.
+Technical notes for contributors. To install or use R4A, see the
+[main README](../README.md).
+
+`dev.rustdroid.ide` (the package keeps the name of the project R4A forked
+from: changing it would break updates for everyone who installed it) is the
+IDE that installs the Rust toolchain and exposes it through the UI: project
+list, code editor, console, problems, dependencies, terminal, AI chat and APK
+export — all on-device, no PC, no root, no Termux.
 
 ## Build & install
 
@@ -30,9 +35,9 @@ phone, and use **Import zip** in the Gate screen.
 
 Executing binaries from app data (`/data/data/<pkg>/files/usr`) is blocked by
 SELinux for `targetSdk >= 29`. Pinning 28 is the same strategy Termux uses;
-the toolchain runs on Android 5–15. This pins the distribution channel to
-F-Droid (Play requires target 34+) — which was the plan anyway. Only
-permission: `INTERNET` (+ foreground service for the download).
+the toolchain runs on Android 8 (minSdk 26) and newer. This pins the distribution channel to
+GitHub Releases and itch.io (Play requires target 34+). Permissions are
+listed under "Permissions" at the end of this file.
 
 The flip side: targetSdk 28 does NOT make shared storage executable.
 `/storage/emulated/0` is mounted **noexec** for everyone — folders opened
@@ -53,7 +58,7 @@ Four layers, no DI framework (manual `AppContainer`):
 | Projects | `projects/` | cargo project CRUD, Cargo.toml surgery, crates.io search |
 
 Pure-JVM layers (`runtime`, `toolchain` minus the service, `projects`) carry
-the unit tests: 30 JVM tests cover the diagnostics parser, TOML surgery,
+the JVM unit tests (`app/src/test`), which cover the diagnostics parser, TOML surgery,
 ar-archive symbol reading, and a full synthetic-bundle extraction.
 
 ### The subprocess contract (runtime/ProcEnv)
@@ -84,7 +89,7 @@ channels: `CARGO_HTTP_CAINFO` (cargo's `http.cainfo` override →
 entirely — `openssl-src` compiles OpenSSL with `no-stdio` on Android, stubbing
 `BIO_new_file()`, so no CA *file* could be loaded at all (fixed in the
 toolchain by post-vendor patch 0003 + a curl-side fallback loader; see the
-root README's Troubleshooting for the full history). A mirror lands at
+git history of the toolchain patches for the full story). A mirror lands at
 `files/usr/etc/tls/cert.pem` so the toolchain's patched `openssl-probe`
 finds it via `RUSTDROID_PREFIX` even without env vars. The app's own
 crates.io search (OkHttp) uses the platform trust store and is unaffected.
@@ -102,7 +107,7 @@ hop needed the fix.
 rustc's default linker is `cc` — resolved to the kit's shim at
 `files/usr/bin/cc`, which execs `files/usr/lib/rustdroid-link/…` chain:
 `gcc-ld/ld.lld` → `rust-lld -flavor gnu` + crt objects + bionic stubs +
-`libunwind.a` (see the repo root README, Phase 1).
+`libunwind.a` (see `DEVIATIONS.md` at the repo root).
 
 ### Toolchain verification (CI mirror)
 
@@ -327,11 +332,11 @@ until the run completes, and the notification mirrors progress. Failures
 stay on Settings (and re-route to the Gate); the Settings-route pop is
 guarded on the current destination.
 
-## Known v1 limits
+## Known limits
 
-- No PTY: stdin is a line-send field; programs needing raw tty interaction
-  (vim-style) won't be usable. **Phase 4 (in architecture review)** adds a
-  real PTY terminal — plan: `docs/phase3-terminal-architecture.md`.
+- The console has no PTY: stdin is a line-send field; programs needing raw tty interaction
+  (vim-style) won't be usable in the console. The **Terminal** screen is a
+  real PTY with BusyBox for that — design: `docs/design/terminal-architecture.md`.
 - No C compilation: the cc shim is link-only (build scripts using the `cc`
   crate fail with a clear message) — real clang is later-phase work.
 - No git in the bundle: `cargo new` runs with `--vcs none` (+ the same default
@@ -362,7 +367,7 @@ guarded on the current destination.
   real-bundle extraction test skips loudly (console prints a warning)
   when `rd.bundle` is unset — green must not masquerade as covered.
 
-## F-Droid notes
+## Permissions
 
 Buildable from source, no proprietary SDKs. Permissions are the minimum
 an on-device IDE needs: INTERNET (toolchain download + crates.io),

@@ -8,7 +8,7 @@ Consumption: separate STATIC executable, execve'd by the RustDroid
              terminal as $PREFIX/bin/sh — mere aggregation: no linking,
              no shared address space (GPL-2.0's reach is interpreted not
              to extend to RustDroid's MIT/Apache-2.0 code; see
-             docs/phase3-terminal-architecture.md §7.4 — legal
+             docs/design/terminal-architecture.md §7.4 — legal
              interpretation, have a lawyer confirm if this ever matters
              commercially).
 Source offer: complete corresponding source ships as

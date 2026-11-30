@@ -8,8 +8,8 @@
 > that file.
 >
 > **v2 (post-review)**: revised after the adversarial review
-> (`docs/Report.txt`, verdict APPROVE WITH CONDITIONS; point-by-point
-> response in `docs/phase3-review-response.md`). All conditions adopted;
+> (an independent review, now only in git history; verdict APPROVE WITH CONDITIONS; point-by-point
+> response also in git history). All conditions adopted;
 > the substantive changes: setsid semantics corrected and teardown
 > guarantee rescoped with union discovery (§5.2/§5.3/§5.4), close_range
 > dropped from the child path (§4.4), teardown reordered to
@@ -70,7 +70,7 @@ sources are 19 files = 18 test classes + the shared `TerminalTestCase` base;
 upstream `terminal-emulator/build.gradle` contains `unitTests.returnDefaultValues
 = true` (carried into our build scripts), 4-ABI `abiFilters`, `-Werror` cFlags,
 and dependencies of exactly `androidx.annotation:annotation:1.9.0` + JUnit.
-Details: `docs/phase3-review-response.md` §1.
+Details: the review response (git history) §1.
 
 ## 3. Licensing architecture
 
@@ -831,7 +831,7 @@ known-limits. No new permission is requested for the terminal.
 │   └── terminal-view-Apache-2.0.txt   # (+ existing components' texts)
 ├── THIRD_PARTY.md                     # NEW: inventory + pinned commits
 ├── busybox/                           # NEW: build.sh, busybox.config, patches/
-├── docs/phase3-terminal-architecture.md   # this document
+├── docs/design/terminal-architecture.md   # this document
 ├── android/
 │   ├── settings.gradle.kts            # + :terminal-emulator, :terminal-view
 │   ├── app/                           # + runtime/terminal/, ui/terminal/, assets/licenses/
@@ -913,9 +913,9 @@ known-limits. No new permission is requested for the terminal.
 
 ### 12.3 v2 change log (post-review, this session)
 
-Revision after the adversarial review (`docs/Report.txt`, verdict
+Revision after the adversarial review (an independent review, now only in git history; verdict
 APPROVE WITH CONDITIONS; point-by-point disposition:
-`docs/phase3-review-response.md`). **All conditions adopted.** Every
+the review response (git history)). **All conditions adopted.** Every
 change below is plan-text only — no implementation code exists yet:
 
 - **§5.2/§5.4/§6.4/§6.6 (P0-1)** — `setsid(2)` semantics corrected: the

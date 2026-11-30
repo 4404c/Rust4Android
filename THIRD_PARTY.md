@@ -4,7 +4,7 @@ RustDroid itself is MIT (repo root `LICENSE`). Everything below is
 third-party material that ships with, or is consumed by, the project —
 recorded so the licensing story stays auditable (F-Droid included).
 The companion plan for the Phase 4 additions is
-`docs/phase3-terminal-architecture.md` §3.
+`docs/design/terminal-architecture.md` §3.
 
 ## Shipped in the app (APK)
 
