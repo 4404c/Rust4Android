@@ -155,12 +155,15 @@ fun EditorScreen(
     val chat by androidx.compose.runtime.produceState(vm.chatIfLoaded(), vm) {
         if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.chat }
     }
-    val chatEnabled by dev.rustdroid.ide.util.AppSettings.aiChatEnabled.collectAsStateWithLifecycle()
+    // R4A: el chat del editor necesita la IA prendida (Opciones) y su propia casilla
+    val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
+    val editorChatOn by dev.rustdroid.ide.util.AppSettings.aiChatEnabled.collectAsStateWithLifecycle()
+    val chatEnabled = aiOn && editorChatOn
     val chatDrawerState = rememberEdgeDrawerState()
     var moreMenuOpen by remember { mutableStateOf(false) }
     // R4A: copia de seguridad del proyecto (⋮ → Copia de seguridad…)
     val backup = dev.rustdroid.ide.ui.home.rememberProjectBackup()
-    LaunchedEffect(Unit) { if (openChat) chatDrawerState.open() }
+    LaunchedEffect(Unit) { if (openChat && chatEnabled) chatDrawerState.open() }
     val tabs by vm.tabs.collectAsStateWithLifecycle()
     val activeIndex by vm.activeIndex.collectAsStateWithLifecycle()
     val activeText by vm.activeText.collectAsStateWithLifecycle()
@@ -682,7 +685,7 @@ fun EditorScreen(
                                         if (!searchOpen) codeEditor?.searcher?.stopSearch()
                                     },
                                 )
-                                DropdownMenuItem(
+                                if (aiOn) DropdownMenuItem(
                                     text = { Text(stringResource(R.string.ai_chat_menu)) },
                                     leadingIcon = { AiBadge() },
                                     trailingIcon = { androidx.compose.material3.Checkbox(checked = chatEnabled, onCheckedChange = null) },

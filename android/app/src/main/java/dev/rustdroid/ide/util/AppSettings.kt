@@ -20,6 +20,19 @@ object AppSettings {
     private const val KEY_CODE_THEME = "code_theme"
     private const val KEY_PHONE_ACCESS = "phone_access"
 
+    /**
+     * R4A: interruptor general de la IA. En false se esconde en toda la app:
+     * chat de Inicio y del editor, botones AI, entradas del menú y la tarjeta
+     * de Opciones. Prendida por defecto. Nada se borra (claves, charlas).
+     */
+    private val _aiEnabled = MutableStateFlow(true)
+    val aiEnabled: StateFlow<Boolean> = _aiEnabled.asStateFlow()
+
+    fun setAiEnabled(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("ai_enabled", on).apply()
+        _aiEnabled.value = on
+    }
+
     /** R4A: Chat IA en el editor (cajón a la derecha). Activado por defecto. */
     private val _aiChatEnabled = MutableStateFlow(true)
     val aiChatEnabled: StateFlow<Boolean> = _aiChatEnabled.asStateFlow()
@@ -130,6 +143,7 @@ object AppSettings {
         _codeTheme.value = prefs(context).getString(KEY_CODE_THEME, null) ?: "classic"
         _ferrdroidVisible.value = prefs(context).getBoolean("ferrdroid_visible", true)
         _tourSeen.value = prefs(context).getBoolean("tour_seen", false)
+        _aiEnabled.value = prefs(context).getBoolean("ai_enabled", true)
         _aiChatEnabled.value = prefs(context).getBoolean("ai_chat_enabled", true)
         _aiAskBeforeDelete.value = prefs(context).getBoolean("ai_ask_before_delete", true)
         _phoneAccess.value = prefs(context).getBoolean(KEY_PHONE_ACCESS, false)

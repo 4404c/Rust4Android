@@ -89,19 +89,22 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // R4A: grupos con título, lo más usado primero
-            SettingsHeader(stringResource(R.string.settings_group_ai))
-            AiSettingsCard(container)
+            // R4A: grupos con título: primero cómo se ve y se usa la app, después
+            // lo de proyectos, lo técnico y al final la ayuda
+            SettingsHeader(stringResource(R.string.settings_group_general))
+            LanguageCard()
+            AppearanceCard()
 
             SettingsHeader(stringResource(R.string.settings_group_editor))
             EditorCard(onOpenCodeThemes)
 
+            SettingsHeader(stringResource(R.string.settings_group_ai))
+            AiSwitchCard()
+            val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
+            if (aiOn) AiSettingsCard(container)
+
             SettingsHeader(stringResource(R.string.settings_group_security))
             PhoneAccessCard(container)
-
-            SettingsHeader(stringResource(R.string.settings_group_general))
-            LanguageCard()
-            AppearanceCard()
 
             SettingsHeader(stringResource(R.string.settings_group_export))
             SigningKeyCard()
@@ -192,6 +195,8 @@ fun SettingsScreen(
                 }
             }
 
+            SettingsHeader(stringResource(R.string.settings_group_help))
+            TourCard()
             // ---- about ----
             ExpandableCard(stringResource(R.string.settings_about)) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -468,24 +473,58 @@ private fun AppearanceCard() {
                 description = stringResource(R.string.settings_ferrdroid_desc),
                 checked = ferrdroidVisible,
             ) { dev.rustdroid.ide.util.AppSettings.setFerrdroidVisible(context, it) }
-            // R4A: el tour de Ferrdroid de nuevo: vuelve atrás y arranca en Inicio
-            val back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        dev.rustdroid.ide.util.AppSettings.setTourSeen(context, false)
-                        back?.onBackPressedDispatcher?.onBackPressed()
-                    }
-                    .padding(vertical = 10.dp),
-            ) {
-                Text(stringResource(R.string.settings_tour), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** R4A: el tour de Ferrdroid de nuevo: vuelve atrás y arranca en Inicio. */
+@Composable
+private fun TourCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+    androidx.compose.material3.Card {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable {
+                    dev.rustdroid.ide.util.AppSettings.setTourSeen(context, false)
+                    back?.onBackPressedDispatcher?.onBackPressed()
+                }
+                .padding(16.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.settings_tour), style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(R.string.settings_tour_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * R4A: interruptor general de la IA, siempre a la vista (fuera de la tarjeta
+ * de IA, que se esconde cuando está apagada).
+ */
+@Composable
+private fun AiSwitchCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val on by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
+    androidx.compose.material3.Card {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            SwitchRow(
+                title = stringResource(R.string.settings_ai_enabled),
+                description = stringResource(R.string.settings_ai_enabled_desc),
+                checked = on,
+            ) { dev.rustdroid.ide.util.AppSettings.setAiEnabled(context, it) }
         }
     }
 }

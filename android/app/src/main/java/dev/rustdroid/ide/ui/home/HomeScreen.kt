@@ -87,6 +87,8 @@ fun HomeScreen(
     onOpenProjectChat: (String) -> Unit = onOpenProject,
 ) {
     val aiActivity by container.chatStore.activity.collectAsStateWithLifecycle()
+    // R4A: con la IA apagada (Opciones) no hay chat ni botones AI en Inicio
+    val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(container))
     val projects by vm.projects.collectAsStateWithLifecycle()
     val loaded by vm.loaded.collectAsStateWithLifecycle()
@@ -357,8 +359,9 @@ fun HomeScreen(
         fromEnd = true,
         widthFraction = 0.9f,
         maxSheetWidth = 460.dp,
-        edgeEnabled = true,
+        edgeEnabled = aiOn,
         drawerContent = {
+            if (!aiOn) return@EdgeDrawer
             val homeChats = homeChats ?: return@EdgeDrawer
             dev.rustdroid.ide.ui.chat.ChatDrawerSheet(
                 chat = homeChats,
@@ -394,7 +397,7 @@ fun HomeScreen(
                     // v0.2: the terminal moved OUT of the Home toolbar and
                     // ONTO each project card (plus the editor toolbar) — it
                     // is a per-project tool, not a global menu entry.
-                    IconButton(onClick = { chatScope.launch { chatDrawerState.open() } }) {
+                    if (aiOn) IconButton(onClick = { chatScope.launch { chatDrawerState.open() } }) {
                         dev.rustdroid.ide.ui.chat.AiBadge(contentDescription = stringResource(R.string.ai_chat_open))
                     }
                     IconButton(onClick = onOpenSettings) {
@@ -472,7 +475,8 @@ fun HomeScreen(
                             if (project.unreachable) unreachableTarget = project
                             else onOpenProjectChat(container.projectRepository.refOf(project.dir))
                         },
-                        ai = aiActivity[container.chatStore.keyOf(project.dir)],
+                        ai = if (aiOn) aiActivity[container.chatStore.keyOf(project.dir)] else null,
+                        showAi = aiOn,
                     )
                 }
             }
@@ -598,6 +602,8 @@ private fun ProjectCard(
     onOpenChat: () -> Unit = {},
     /** Qué hace la IA en este proyecto (ruedita, "te escribió", error). */
     ai: dev.rustdroid.ide.ai.ChatStore.Activity? = null,
+    /** R4A: false = la IA está apagada en Opciones, sin botón AI. */
+    showAi: Boolean = true,
 ) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
@@ -666,7 +672,7 @@ private fun ProjectCard(
                 }
             }
             // R4A: AI abre el proyecto con el chat; ⋮ junta Cambiar nombre, Terminal y Borrar
-            IconButton(onClick = onOpenChat) {
+            if (showAi) IconButton(onClick = onOpenChat) {
                 dev.rustdroid.ide.ui.chat.AiBadge(
                     color = MaterialTheme.colorScheme.primary,
                     contentDescription = stringResource(R.string.home_open_chat_cd, project.name),
