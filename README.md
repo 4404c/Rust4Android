@@ -17,10 +17,6 @@
 </p>
 
 <p align="center">
-  <img src="docs/promo/r4a-promo.gif" width="640" alt="R4A promo: Ferrdroid fills with colour, then the R4A logo and links">
-</p>
-
-<p align="center">
   <img src="docs/screenshots/home.png" width="19%" alt="Home screen with Ferrdroid">
   <img src="docs/screenshots/editor.png" width="19%" alt="Code editor">
   <img src="docs/screenshots/chat.png" width="19%" alt="AI chat inside a project">
