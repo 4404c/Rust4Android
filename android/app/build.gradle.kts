@@ -52,8 +52,8 @@ android {
         // files and run cargo; on Android 7 those crash.
         minSdk = 26
         targetSdk = 28
-        versionCode = 12
-        versionName = "0.3.0"
+        versionCode = 13
+        versionName = "0.3.1"
 
         // arm64-v8a only, everywhere (Phase 4 plan §4.1): the vendored
         // terminal modules build arm64-v8a only, and this filters the

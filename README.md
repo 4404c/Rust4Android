@@ -47,7 +47,7 @@ R4A is a Rust IDE for Android. It installs a real Rust toolchain (`rustc` + `car
 
 **Requirements:** a 64-bit ARM phone (`arm64-v8a`) with Android 8.0 or newer, and about **1 GB of free space**. The app itself is under 10 MB, the Rust toolchain takes about 470 MB once installed, and crates and builds use more as your projects grow (you can clear that cache in Settings → Storage).
 
-**Verify the download (optional):** every release lists the APK's SHA-256. On a PC, compare it with `sha256sum R4A-*.apk` (Linux/macOS) or `certutil -hashfile R4A-0.3.0.apk SHA256` (Windows). If it doesn't match, don't install it.
+**Verify the download (optional):** every release lists the APK's SHA-256. On a PC, compare it with `sha256sum R4A-*.apk` (Linux/macOS) or `certutil -hashfile R4A-0.3.1.apk SHA256` (Windows). If it doesn't match, don't install it.
 
 R4A is not on Google Play: it runs compilers from its own data folder, which Play's current rules don't allow.
 
