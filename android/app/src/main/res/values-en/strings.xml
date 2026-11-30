@@ -454,6 +454,7 @@
     <string name="settings_group_export">APK export</string>
     <string name="settings_group_system">System</string>
     <string name="settings_group_help">Help</string>
+    <string name="settings_tab_ai">AI</string>
     <string name="settings_ai_enabled">Use AI</string>
     <string name="settings_ai_enabled_desc">Turn it off to hide the AI chat and AI buttons everywhere in the app. Your keys and chats are kept.</string>
     <string name="settings_editor_card">Code and files</string>

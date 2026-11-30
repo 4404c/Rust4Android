@@ -81,140 +81,163 @@ fun SettingsScreen(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.common_settings)) }) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            // R4A: grupos con título: primero cómo se ve y se usa la app, después
-            // lo de proyectos, lo técnico y al final la ayuda
-            SettingsHeader(stringResource(R.string.settings_group_general))
-            LanguageCard()
-            AppearanceCard()
-
-            SettingsHeader(stringResource(R.string.settings_group_editor))
-            EditorCard(onOpenCodeThemes)
-
-            SettingsHeader(stringResource(R.string.settings_group_ai))
-            AiSwitchCard()
-            val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
-            if (aiOn) AiSettingsCard(container)
-
-            SettingsHeader(stringResource(R.string.settings_group_security))
-            PhoneAccessCard(container)
-
-            SettingsHeader(stringResource(R.string.settings_group_export))
-            SigningKeyCard()
-
-            SettingsHeader(stringResource(R.string.settings_group_system))
-            // ---- toolchain ----
-            ExpandableCard(stringResource(R.string.settings_toolchain)) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (state) {
-                        is ToolchainState.Ready -> {
-                            Text(
-                                stringResource(R.string.settings_healthy),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = HealthyGreen,
-                            )
-                            Text(
-                                (state as ToolchainState.Ready).rustcVersion,
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Text(
-                                (state as ToolchainState.Ready).cargoVersion,
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Text(
-                                "distro: ${ToolchainDistro.RELEASE_TAG} · ${ToolchainDistro.RUST_VERSION} · aarch64-linux-android",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        is ToolchainState.Verifying -> {
-                            Text(stringResource(R.string.settings_reverifying), style = MaterialTheme.typography.bodySmall)
-                            (state as ToolchainState.Verifying).checks.forEach { CheckRow(it) }
-                        }
-                        is ToolchainState.Failed -> {
-                            Text(
-                                "FAILED (${(state as ToolchainState.Failed).stage}): " +
-                                    (state as ToolchainState.Failed).message,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                        else -> Text(stringResource(R.string.settings_not_installed), style = MaterialTheme.typography.bodySmall)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = { vm.reverify() }, enabled = !busy) {
-                            Text(stringResource(R.string.settings_reverify))
-                        }
-                        Button(onClick = { vm.uninstall() }, enabled = !busy) {
-                            Text(stringResource(R.string.settings_uninstall))
-                        }
-                    }
-                    Text(
-                        stringResource(R.string.settings_reverify_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // R4A: Opciones en pestañas (se pasa tocando o deslizando): General,
+        // Apariencia (con el editor), IA y Ayuda (seguridad, exportar, sistema…)
+        val tabs = listOf(
+            stringResource(R.string.settings_group_general),
+            stringResource(R.string.settings_appearance),
+            stringResource(R.string.settings_tab_ai),
+            stringResource(R.string.settings_group_help),
+        )
+        val pager = androidx.compose.foundation.pager.rememberPagerState { tabs.size }
+        val tabScope = androidx.compose.runtime.rememberCoroutineScope()
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            androidx.compose.material3.PrimaryTabRow(selectedTabIndex = pager.currentPage) {
+                tabs.forEachIndexed { i, title ->
+                    androidx.compose.material3.Tab(
+                        selected = pager.currentPage == i,
+                        onClick = { tabScope.launch { pager.animateScrollToPage(i) } },
+                        text = { Text(title, maxLines = 1) },
                     )
                 }
             }
+            androidx.compose.foundation.pager.HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = androidx.compose.ui.Alignment.Top,
+            ) { page ->
+                SettingsPage {
+                    when (page) {
+                        0 -> {
+                            LanguageCard()
+                        }
+                        1 -> {
+                            AppearanceCard()
+                            SettingsHeader(stringResource(R.string.settings_group_editor))
+                            EditorCard(onOpenCodeThemes)
+                        }
+                        2 -> {
+                            AiSwitchCard()
+                            val aiOn by dev.rustdroid.ide.util.AppSettings.aiEnabled.collectAsStateWithLifecycle()
+                            if (aiOn) AiSettingsCard(container)
+                        }
+                        else -> {
+                            SettingsHeader(stringResource(R.string.settings_group_security))
+                            PhoneAccessCard(container)
 
-            // ---- storage ----
-            ExpandableCard(stringResource(R.string.settings_storage)) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Spacer(Modifier.height(4.dp))
-                    storage.forEach { (label, bytes) -> StorageRow(label, bytes) }
-                    Spacer(Modifier.height(8.dp))
-                    // R4A (auditoría 2, E4): antes borraba al toque, sin preguntar
-                    var confirmClear by remember { mutableStateOf(false) }
-                    OutlinedButton(onClick = { confirmClear = true }, enabled = !busy) {
-                        Text(stringResource(R.string.settings_clear_caches))
-                    }
-                    if (confirmClear) {
-                        androidx.compose.material3.AlertDialog(
-                            onDismissRequest = { confirmClear = false },
-                            title = { Text(stringResource(R.string.settings_clear_caches_title)) },
-                            text = { Text(stringResource(R.string.settings_clear_caches_text)) },
-                            confirmButton = {
-                                TextButton(onClick = { confirmClear = false; vm.clearCaches() }) {
-                                    Text(stringResource(R.string.common_delete))
+                            SettingsHeader(stringResource(R.string.settings_group_export))
+                            SigningKeyCard()
+
+                            SettingsHeader(stringResource(R.string.settings_group_system))
+                            // ---- toolchain ----
+                            ExpandableCard(stringResource(R.string.settings_toolchain)) {
+                                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    when (state) {
+                                        is ToolchainState.Ready -> {
+                                            Text(
+                                                stringResource(R.string.settings_healthy),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = HealthyGreen,
+                                            )
+                                            Text(
+                                                (state as ToolchainState.Ready).rustcVersion,
+                                                fontFamily = FontFamily.Monospace,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                            Text(
+                                                (state as ToolchainState.Ready).cargoVersion,
+                                                fontFamily = FontFamily.Monospace,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                            Text(
+                                                "distro: ${ToolchainDistro.RELEASE_TAG} · ${ToolchainDistro.RUST_VERSION} · aarch64-linux-android",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        is ToolchainState.Verifying -> {
+                                            Text(stringResource(R.string.settings_reverifying), style = MaterialTheme.typography.bodySmall)
+                                            (state as ToolchainState.Verifying).checks.forEach { CheckRow(it) }
+                                        }
+                                        is ToolchainState.Failed -> {
+                                            Text(
+                                                "FAILED (${(state as ToolchainState.Failed).stage}): " +
+                                                    (state as ToolchainState.Failed).message,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                        else -> Text(stringResource(R.string.settings_not_installed), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        OutlinedButton(onClick = { vm.reverify() }, enabled = !busy) {
+                                            Text(stringResource(R.string.settings_reverify))
+                                        }
+                                        Button(onClick = { vm.uninstall() }, enabled = !busy) {
+                                            Text(stringResource(R.string.settings_uninstall))
+                                        }
+                                    }
+                                    Text(
+                                        stringResource(R.string.settings_reverify_note),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
-                            },
-                            dismissButton = {
-                                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.common_cancel)) }
-                            },
-                        )
-                    }
-                }
-            }
+                            }
 
-            SettingsHeader(stringResource(R.string.settings_group_help))
-            TourCard()
-            // ---- about ----
-            ExpandableCard(stringResource(R.string.settings_about)) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.settings_about_app), style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        stringResource(R.string.settings_about_toolchain, ToolchainDistro.RUST_VERSION),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.settings_about_editor),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // Plan §7.5: the full per-component license surface —
-                    // including the REQUIRED BusyBox GPL-2.0 source offer.
-                    OutlinedButton(onClick = onOpenLicenses) {
-                        Text(stringResource(R.string.settings_licenses))
+                            // ---- storage ----
+                            ExpandableCard(stringResource(R.string.settings_storage)) {
+                                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Spacer(Modifier.height(4.dp))
+                                    storage.forEach { (label, bytes) -> StorageRow(label, bytes) }
+                                    Spacer(Modifier.height(8.dp))
+                                    // R4A (auditoría 2, E4): antes borraba al toque, sin preguntar
+                                    var confirmClear by remember { mutableStateOf(false) }
+                                    OutlinedButton(onClick = { confirmClear = true }, enabled = !busy) {
+                                        Text(stringResource(R.string.settings_clear_caches))
+                                    }
+                                    if (confirmClear) {
+                                        androidx.compose.material3.AlertDialog(
+                                            onDismissRequest = { confirmClear = false },
+                                            title = { Text(stringResource(R.string.settings_clear_caches_title)) },
+                                            text = { Text(stringResource(R.string.settings_clear_caches_text)) },
+                                            confirmButton = {
+                                                TextButton(onClick = { confirmClear = false; vm.clearCaches() }) {
+                                                    Text(stringResource(R.string.common_delete))
+                                                }
+                                            },
+                                            dismissButton = {
+                                                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.common_cancel)) }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+
+                            SettingsHeader(stringResource(R.string.settings_group_help))
+                            TourCard()
+                            // ---- about ----
+                            ExpandableCard(stringResource(R.string.settings_about)) {
+                                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(stringResource(R.string.settings_about_app), style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        stringResource(R.string.settings_about_toolchain, ToolchainDistro.RUST_VERSION),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        stringResource(R.string.settings_about_editor),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    // Plan §7.5: the full per-component license surface —
+                                    // including the REQUIRED BusyBox GPL-2.0 source offer.
+                                    OutlinedButton(onClick = onOpenLicenses) {
+                                        Text(stringResource(R.string.settings_licenses))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -706,6 +729,19 @@ private fun EditorCard(onOpenCodeThemes: () -> Unit) {
             ) { dev.rustdroid.ide.util.AppSettings.setLiveCheck(context, it) }
         }
     }
+}
+
+/** R4A: una pestaña de Opciones: su propia lista con scroll. */
+@Composable
+private fun SettingsPage(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        content = content,
+    )
 }
 
 /** R4A: título de un grupo de opciones (como en los ajustes de Android). */

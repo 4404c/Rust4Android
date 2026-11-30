@@ -458,6 +458,7 @@
     <string name="settings_group_export">Exportar APK</string>
     <string name="settings_group_system">Sistema</string>
     <string name="settings_group_help">Ayuda</string>
+    <string name="settings_tab_ai">IA</string>
     <string name="settings_ai_enabled">Usar IA</string>
     <string name="settings_ai_enabled_desc">Apagala para esconder el chat y los botones de IA en toda la app. Tus claves y charlas no se borran.</string>
     <string name="settings_editor_card">Código y archivos</string>
