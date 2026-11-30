@@ -578,4 +578,7 @@
     <string name="restore_restoring">Restaurando…</string>
     <string name="restore_failed">No se pudo restaurar la copia: %s</string>
     <string name="vm_export_code_bumped">la versión %1$d ya es igual o menor que la del juego instalado; se exporta como versión %2$d para que se pueda actualizar</string>
+    <string name="ai_mode_build_desc">Cambia archivos y pregunta antes de lo delicado</string>
+    <string name="ai_mode_auto_desc">Hace todo solo; cada permiso queda anotado en el chat</string>
+    <string name="ai_mode_plan_desc">Solo lee el proyecto y propone un plan</string>
 </resources>

@@ -46,8 +46,12 @@ class ChatSession(
     /** Empezó (true) o terminó (false) de trabajar; al terminar, [error] si falló. */
     private val onBusy: (ChatSession, Boolean, Boolean) -> Unit = { _, _, _ -> },
 ) {
-    /** PLAN = solo mira y propone un plan; BUILD = puede cambiar archivos. */
-    enum class Mode { PLAN, BUILD }
+    /**
+     * PLAN = solo mira y propone un plan; BUILD = puede cambiar archivos y pide
+     * permiso para lo delicado; AUTO = como BUILD pero se permite todo solo, y
+     * cada permiso queda anotado en el chat.
+     */
+    enum class Mode { PLAN, BUILD, AUTO }
 
     /** TOOL = línea chiquita ("Leyó src/main.rs"); CHANGE = tarjeta con Abrir/Deshacer. */
     enum class Role { USER, ASSISTANT, TOOL, CHANGE, ERROR }
@@ -63,6 +67,8 @@ class ChatSession(
         val changeId: Int? = null,
         val undone: Boolean = false,
         val projectRef: String? = null,
+        /** CHANGE: el diff se ve abierto. Cerrado por defecto; se guarda con la charla. */
+        val expanded: Boolean = false,
         /** Clave estable para la lista (no cambia al agregar texto ni al revelar lo anterior). */
         val id: Long = nextMessageId.incrementAndGet(),
     )
@@ -515,20 +521,49 @@ class ChatSession(
     private val _approval = MutableStateFlow<Approval?>(null)
     val approval: StateFlow<Approval?> = _approval.asStateFlow()
 
-    /** La IA espera acá hasta que el usuario conteste (o toque Detener). */
+    /** La IA espera acá hasta que el usuario conteste (o toque Detener). En AUTO se permite solo. */
     private suspend fun askApproval(what: ProjectTools.Ask): Boolean {
+        if (_mode.value == Mode.AUTO) {
+            val d = describe(what)
+            _messages.update { it + ChatMessage(Role.TOOL, tr("✓ Allowed automatically: $d", "✓ Permitido automáticamente: $d")) }
+            save()
+            return true
+        }
         val a = Approval(what, kotlinx.coroutines.CompletableDeferred())
         _approval.value = a
-        _messages.update { it + ChatMessage(Role.TOOL, "Esperando tu permiso…") }
+        _messages.update { it + ChatMessage(Role.TOOL, tr("Waiting for your permission…", "Esperando tu permiso…")) }
         return try {
             val ok = a.answer.await()
             _messages.update { list ->
-                list.dropLast(1) + ChatMessage(Role.TOOL, if (ok) "Lo permitiste" else "No lo permitiste")
+                list.dropLast(1) + ChatMessage(
+                    Role.TOOL,
+                    if (ok) tr("You allowed it", "Lo permitiste") else tr("You did not allow it", "No lo permitiste"),
+                )
             }
             ok
         } finally {
             if (_approval.value === a) _approval.value = null
         }
+    }
+
+    /** Qué se permitió, para el renglón del modo AUTO (en el idioma de la app). */
+    private fun describe(what: ProjectTools.Ask): String = when (what) {
+        is ProjectTools.Ask.Build -> {
+            val files = what.files.joinToString(", ")
+            val crates = what.newCrates.joinToString(", ")
+            if (what.newCrates.isEmpty()) tr("build with the changes in $files", "compilar con los cambios en $files")
+            else tr("build with the changes in $files and download $crates", "compilar con los cambios en $files y bajar $crates")
+        }
+        ProjectTools.Ask.Run -> tr("run the program", "ejecutar el programa")
+        is ProjectTools.Ask.Delete ->
+            if (what.isDir) tr("delete the folder ${what.path} (${what.fileCount} files)", "borrar la carpeta ${what.path} (${what.fileCount} archivos)")
+            else tr("delete ${what.path}", "borrar ${what.path}")
+    }
+
+    /** Abre o cierra el diff de una tarjeta de cambio; queda guardado en la charla. */
+    fun setExpanded(messageId: Long, open: Boolean) {
+        _messages.update { list -> list.map { if (it.id == messageId) it.copy(expanded = open) else it } }
+        save()
     }
 
     fun answerApproval(allow: Boolean) {
@@ -625,7 +660,7 @@ class ChatSession(
                 .put("messages", JSONArray().apply {
                     msgs.forEach { m ->
                         put(JSONObject().put("role", m.role.name).put("text", m.text)
-                            .putOpt("path", m.path).putOpt("projectRef", m.projectRef).put("undone", m.undone)
+                            .putOpt("path", m.path).putOpt("projectRef", m.projectRef).put("undone", m.undone).apply { if (m.expanded) put("expanded", true) }
                             .putOpt("changeId", m.changeId?.takeIf { it in chg }))
                     }
                 })
@@ -682,6 +717,7 @@ class ChatSession(
                 path = o.optString("path").ifEmpty { null },
                 projectRef = o.optString("projectRef").ifEmpty { null },
                 undone = o.optBoolean("undone"),
+                expanded = o.optBoolean("expanded"),
                 changeId = if (o.has("changeId")) o.optInt("changeId").takeIf { it in changes } else null,
             )
         }

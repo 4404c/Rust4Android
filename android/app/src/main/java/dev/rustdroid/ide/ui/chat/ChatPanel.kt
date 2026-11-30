@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -113,9 +115,41 @@ fun ChatPanel(
     // seguir el final mientras llega texto, salvo que el usuario haya subido a leer
     var follow by remember(vm) { mutableStateOf(true) }
     // R4A: escuchado con snapshotFlow (leerlo acá rearmaba el panel al empezar y terminar cada scroll)
+    // Solo un arrastre del usuario lo apaga: antes también lo apagaba el propio
+    // scroll automático (mientras el último mensaje crecía todavía quedaba
+    // "algo abajo"), y el chat dejaba de bajar hasta el próximo cambio.
     LaunchedEffect(listState) {
+        var touched = false
+        launch {
+            listState.interactionSource.interactions.collect {
+                if (it is androidx.compose.foundation.interaction.DragInteraction.Start) touched = true
+            }
+        }
         androidx.compose.runtime.snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-            if (!scrolling) follow = !listState.canScrollForward
+            if (!scrolling && touched) {
+                touched = false
+                follow = !listState.canScrollForward
+            }
+        }
+    }
+    // R4A: when the keyboard opens, stay at the end of the chat. The panel
+    // shrinks (imePadding) but the list keeps its top, so the last messages
+    // ended up behind the keyboard. Read through snapshotFlow so the keyboard
+    // animation doesn't recompose the panel; it scrolls on every step up, so
+    // the last message rises together with the keyboard.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    LaunchedEffect(listState) {
+        var lastIme = 0
+        androidx.compose.runtime.snapshotFlow { imeInsets.getBottom(density) }.collect { ime ->
+            if (ime > lastIme) {
+                val n = listState.layoutInfo.totalItemsCount
+                if (n > 0) {
+                    follow = true
+                    listState.scrollToItem(n - 1, Int.MAX_VALUE)
+                }
+            }
+            lastIme = ime
         }
     }
     val lastLen = messages.lastOrNull()?.text?.length ?: 0
@@ -229,11 +263,17 @@ fun ChatPanel(
             // modo Plan (solo mira y propone) / Build (cambia archivos); no en Inicio
             if (!home) {
                 val mode by vm.mode.collectAsStateWithLifecycle()
-                val plan = mode == ChatSession.Mode.PLAN
-                // PLAN va en el color complementario del principal (BUILD usa el principal)
-                val chipColor = if (plan) complementary(MaterialTheme.colorScheme.primary) else MaterialTheme.colorScheme.primary
+                var modeMenu by remember { mutableStateOf(false) }
+                // PLAN va en el color complementario del principal (BUILD usa el
+                // principal); AUTO en ámbar, porque se permite cosas solo
+                val chipColor = when (mode) {
+                    ChatSession.Mode.PLAN -> complementary(MaterialTheme.colorScheme.primary)
+                    ChatSession.Mode.AUTO -> Color(0xFFF0A93B)
+                    ChatSession.Mode.BUILD -> MaterialTheme.colorScheme.primary
+                }
+                Box {
                 Text(
-                    if (plan) "PLAN" else "BUILD",
+                    mode.name,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     color = chipColor,
@@ -245,11 +285,35 @@ fun ChatPanel(
                             chipColor.copy(alpha = 0.6f),
                             RoundedCornerShape(6.dp),
                         )
-                        .clickable(enabled = !busy) {
-                            vm.setMode(if (plan) ChatSession.Mode.BUILD else ChatSession.Mode.PLAN)
-                        }
+                        .clickable(enabled = !busy) { modeMenu = true }
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 )
+                DropdownMenu(expanded = modeMenu, onDismissRequest = { modeMenu = false }) {
+                    listOf(
+                        ChatSession.Mode.BUILD to R.string.ai_mode_build_desc,
+                        ChatSession.Mode.AUTO to R.string.ai_mode_auto_desc,
+                        ChatSession.Mode.PLAN to R.string.ai_mode_plan_desc,
+                    ).forEach { (m, desc) ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(
+                                        (if (m == mode) "✓ " else "") + m.name,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    )
+                                    Text(
+                                        stringResource(desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            },
+                            onClick = { modeMenu = false; vm.setMode(m) },
+                        )
+                    }
+                }
+                }
             }
             if (busy) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
@@ -452,6 +516,7 @@ fun ChatPanel(
                                         onOpenAt = { line -> m.path?.let { onOpenFile(it, line) } },
                                         onUndo = { m.changeId?.let { vm.undo(it) } },
                                         onOpenProject = { m.projectRef?.let(onOpenProject) },
+                                        onToggle = { vm.setExpanded(m.id, !m.expanded) },
                                     )
                                 } else {
                                     MessageBubble(
@@ -683,9 +748,10 @@ private fun ChangeCard(
     onOpenAt: (Int?) -> Unit,
     onUndo: () -> Unit,
     onOpenProject: () -> Unit,
+    onToggle: () -> Unit,
 ) {
     val palette = LocalEditorPalette.current
-    // el diff se calcula una vez; la tarjeta aparece abierta para ver el cambio enseguida
+    // el diff se calcula una vez
     // R4A (auditoría B11): el diff se calcula en un hilo de fondo (con
     // archivos grandes trababa el chat); aparece apenas está listo
     val diffState = androidx.compose.runtime.produceState(diffCache[m.id], m.id, change) {
@@ -696,7 +762,8 @@ private fun ChangeCard(
         }
     }
     val diff = diffState.value
-    var expanded by remember(m.id) { mutableStateOf(true) }
+    // R4A: cerrada por defecto; abrir o cerrar queda guardado en la charla
+    val expanded = m.expanded
     var fullScreen by remember(m.id) { mutableStateOf(false) }
     Column(
         Modifier
@@ -716,14 +783,14 @@ private fun ChangeCard(
                 textDecoration = if (m.undone) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(enabled = diff != null && !m.undone) { expanded = !expanded }
+                    .clickable(enabled = diff != null && !m.undone) { onToggle() }
                     .padding(vertical = 6.dp),
             )
             if (diff != null && !m.undone) {
                 Text(
                     if (expanded) "▴" else "▾",
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { expanded = !expanded }.padding(horizontal = 6.dp),
+                    modifier = Modifier.clickable { onToggle() }.padding(horizontal = 6.dp),
                 )
             }
             if (m.projectRef != null) {

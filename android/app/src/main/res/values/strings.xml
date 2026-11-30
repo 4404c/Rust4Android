@@ -574,4 +574,7 @@
     <string name="restore_restoring">Restoring…</string>
     <string name="restore_failed">Could not restore the backup: %s</string>
     <string name="vm_export_code_bumped">version %1$d is not above the installed game; exporting as version %2$d so it can update</string>
+    <string name="ai_mode_build_desc">Changes files and asks before risky steps</string>
+    <string name="ai_mode_auto_desc">Does everything on its own; each permission shows in the chat</string>
+    <string name="ai_mode_plan_desc">Only reads the project and proposes a plan</string>
 </resources>
