@@ -43,7 +43,7 @@ R4A is a Rust IDE for Android. It installs a real Rust toolchain (`rustc` + `car
 
 1. Download the latest APK from [**GitHub Releases**](https://github.com/4404c/Rust4Android/releases) or [**itch.io**](https://4404c.itch.io/rust-for-android) (pay what you want, free is fine).
 2. Open it on your phone and allow installing from that source if Android asks.
-3. On first launch, R4A downloads the Rust toolchain (about 120 MB) from GitHub. On a slow connection you can download the zip on a PC and use **Import zip file…** instead.
+3. **One-time setup:** on first launch, R4A downloads the Rust toolchain (about 120 MB, Wi-Fi recommended). It comes from this repository's own [releases](https://github.com/4404c/Rust4Android/releases) and is built in the open by GitHub Actions. After that, you can write and build code offline; only adding new crates from crates.io needs internet. On a slow connection you can download the zip on a PC and use **Import zip file…** instead.
 
 **Requirements:** a 64-bit ARM phone (`arm64-v8a`) with Android 8.0 or newer, and about **1 GB of free space**. The app itself is under 10 MB, the Rust toolchain takes about 470 MB once installed, and crates and builds use more as your projects grow (you can clear that cache in Settings → Storage).
 
