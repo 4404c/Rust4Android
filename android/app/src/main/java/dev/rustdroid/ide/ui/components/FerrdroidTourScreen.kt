@@ -138,7 +138,13 @@ private fun TourPage(shots: List<Shot>, still: Boolean) {
                 modifier = Modifier.size(19.dp * 12, 9.dp * 12),
             )
             Spacer(Modifier.height(24.dp))
-            Text("𝚁𝟺𝙰", color = MaterialTheme.colorScheme.primary, fontSize = 56.sp)
+            // R4A: el mismo título que en Inicio (Newsreader)
+            Text(
+                "R4A",
+                color = MaterialTheme.colorScheme.primary,
+                fontFamily = dev.rustdroid.ide.ui.theme.NewsreaderFamily,
+                fontSize = 56.sp,
+            )
         }
         return
     }
