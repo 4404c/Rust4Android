@@ -69,6 +69,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import dev.rustdroid.ide.projects.ProjectTemplate
 import java.io.File
@@ -830,8 +832,16 @@ private fun NewProjectDialog(
                 )
                 // R4A: plantillas — una tarjeta por plantilla, se elige una
                 Text(stringResource(R.string.tpl_pick), style = MaterialTheme.typography.labelLarge)
+                // R4A: hay más plantillas abajo de macroquad y no se notaba:
+                // barrita a la derecha y bordes que se desvanecen donde sigue la lista
+                val tplScroll = rememberScrollState()
                 Column(
-                    Modifier.selectableGroup().heightIn(max = 340.dp).verticalScroll(rememberScrollState()),
+                    Modifier
+                        .selectableGroup()
+                        .heightIn(max = 340.dp)
+                        .scrollHints(tplScroll, MaterialTheme.colorScheme.primary)
+                        .verticalScroll(tplScroll)
+                        .padding(end = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     ProjectTemplate.entries.forEach { t ->
@@ -928,3 +938,42 @@ private fun RenameDialog(initial: String, onRename: (String) -> Unit, onDismiss:
 
 /** R4A: Ferrdroid saluda una sola vez por sesión de la app (no cada vez que volvés al inicio). */
 private object FerrdroidGreeting { var done = false }
+
+/**
+ * R4A: señales de que una lista sigue: el contenido se desvanece arriba/abajo
+ * donde hay más, y una barrita fina a la derecha muestra dónde estás.
+ * Va ANTES de verticalScroll(state) en la cadena de modificadores.
+ */
+private fun Modifier.scrollHints(state: androidx.compose.foundation.ScrollState, barColor: androidx.compose.ui.graphics.Color): Modifier =
+    this
+        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            if (state.maxValue == 0) return@drawWithContent
+            val fade = 28.dp.toPx()
+            val clear = androidx.compose.ui.graphics.Color.Transparent
+            val solid = androidx.compose.ui.graphics.Color.Black
+            if (state.value > 0) drawRect(
+                androidx.compose.ui.graphics.Brush.verticalGradient(0f to clear, 1f to solid, startY = 0f, endY = fade),
+                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+            if (state.value < state.maxValue) drawRect(
+                androidx.compose.ui.graphics.Brush.verticalGradient(0f to solid, 1f to clear, startY = size.height - fade, endY = size.height),
+                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade),
+                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+            // barrita: alto proporcional a lo visible, posición según el scroll
+            val viewport = size.height
+            val total = viewport + state.maxValue
+            val barH = (viewport * viewport / total).coerceAtLeast(24.dp.toPx())
+            val barY = (viewport - barH) * state.value / state.maxValue
+            val barW = 3.dp.toPx()
+            drawRoundRect(
+                barColor.copy(alpha = 0.7f),
+                topLeft = androidx.compose.ui.geometry.Offset(size.width - barW, barY),
+                size = androidx.compose.ui.geometry.Size(barW, barH),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW / 2),
+            )
+        }
