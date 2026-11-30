@@ -17,11 +17,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="19%" alt="Home screen with Ferrdroid">
-  <img src="docs/screenshots/editor.png" width="19%" alt="Code editor">
-  <img src="docs/screenshots/chat.png" width="19%" alt="AI chat inside a project">
-  <img src="docs/screenshots/game.png" width="19%" alt="A macroquad game running">
-  <img src="docs/screenshots/settings.png" width="19%" alt="Settings">
+  <img src="docs/promo/r4a-promo.gif" width="16%" alt="R4A promo: Ferrdroid fills with colour, then the R4A logo">
+  <img src="docs/screenshots/home.png" width="16%" alt="Home screen with Ferrdroid">
+  <img src="docs/screenshots/editor.png" width="16%" alt="Code editor">
+  <img src="docs/screenshots/chat.png" width="16%" alt="AI chat inside a project">
+  <img src="docs/screenshots/game.png" width="16%" alt="A macroquad game running">
+  <img src="docs/screenshots/settings.png" width="16%" alt="Settings">
 </p>
 
 R4A is a Rust IDE for Android. It installs a real Rust toolchain (`rustc` + `cargo`) inside the app, so you can code, compile and run Rust programs and games right on the device.
