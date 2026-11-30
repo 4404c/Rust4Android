@@ -265,7 +265,7 @@ private fun ProjectResults(
 
 @Composable
 private fun SmallIcon(onClick: () -> Unit, content: @Composable () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) { content() }
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) { content() }
 }
 
 /** A single-line field shorter than Material's 56dp ones (screen space matters here). */

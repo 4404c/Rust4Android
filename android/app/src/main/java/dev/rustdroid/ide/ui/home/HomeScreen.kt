@@ -645,9 +645,9 @@ private fun ProjectCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                // R4A: every project shows where it lives (folders opened in
-                // place AND projects inside R4A's own storage)
-                Text(
+                // R4A: folders opened in place show where they live; projects in
+                // R4A's own storage don't (their path is internal and only noise)
+                if (project.external) Text(
                     project.dir.path,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

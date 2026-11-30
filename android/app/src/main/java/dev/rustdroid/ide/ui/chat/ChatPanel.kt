@@ -263,7 +263,7 @@ fun ChatPanel(
             val headerIcon = LocalEditorPalette.current.stdout
             Box {
                 val listEnabled = chatList.isNotEmpty()
-                IconButton(onClick = { listOpen = true }, enabled = listEnabled, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = { listOpen = true }, enabled = listEnabled, modifier = Modifier.size(40.dp)) {
                     Icon(
                         Icons.AutoMirrored.Filled.List,
                         contentDescription = stringResource(R.string.ai_chat_list),
@@ -317,7 +317,7 @@ fun ChatPanel(
             }
             // nueva charla: la actual queda en la lista y la IA arranca de cero
             val newEnabled = !busy && allMessages.isNotEmpty()
-            IconButton(onClick = { chats.newChat() }, enabled = newEnabled, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { chats.newChat() }, enabled = newEnabled, modifier = Modifier.size(40.dp)) {
                 Icon(
                     Icons.Filled.Add,
                     contentDescription = stringResource(R.string.ai_chat_new),
@@ -814,7 +814,8 @@ private fun ChatInput(
         }
         Spacer(Modifier.width(8.dp))
         if (busy) {
-            IconButton(onClick = onStop, modifier = Modifier.size(32.dp)) {
+            // 48 dp: Stop is tapped in a hurry, so it gets the full recommended touch size
+            IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
                 Icon(
                     RdIcons.Stop,
                     contentDescription = stringResource(R.string.ai_chat_stop),
@@ -823,7 +824,7 @@ private fun ChatInput(
                 )
             }
         } else {
-            IconButton(onClick = { submit() }, enabled = input.isNotBlank(), modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { submit() }, enabled = input.isNotBlank(), modifier = Modifier.size(48.dp)) {
                 Icon(
                     RdIcons.Send,
                     contentDescription = stringResource(R.string.ai_chat_send),
