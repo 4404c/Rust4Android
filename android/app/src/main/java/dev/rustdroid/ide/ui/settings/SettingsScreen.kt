@@ -213,7 +213,7 @@ fun SettingsScreen(
                             // ---- about ----
                             SettingsCard(stringResource(R.string.settings_about)) {
                                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(stringResource(R.string.settings_about_app), style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.settings_about_app, appVersion()), style = MaterialTheme.typography.bodySmall)
                                     Text(
                                         stringResource(R.string.settings_about_toolchain, ToolchainDistro.RUST_VERSION),
                                         style = MaterialTheme.typography.bodySmall,
@@ -722,6 +722,16 @@ private fun EditorCard(onOpenCodeThemes: () -> Unit) {
                 checked = liveCheck,
             ) { dev.rustdroid.ide.util.AppSettings.setLiveCheck(context, it) }
         }
+    }
+}
+
+/** R4A: la versión instalada (versionName de build.gradle), para Acerca de. */
+@Composable
+private fun appVersion(): String {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "?"
     }
 }
 
